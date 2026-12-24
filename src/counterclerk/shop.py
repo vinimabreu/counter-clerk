@@ -413,6 +413,15 @@ def _already_there(existing: Request, kind: Kind) -> RequestOutcome:
             a_person_can_help=True,
             request=existing,
         )
+    if existing.status == "failed":
+        return RequestOutcome(
+            ok=False,
+            code="failed_before",
+            message=f"{existing.reference} was approved but did not go through. "
+            "A person has to look at it.",
+            a_person_can_help=True,
+            request=existing,
+        )
     same = existing.kind == kind
     return RequestOutcome(
         ok=same,

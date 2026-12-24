@@ -27,7 +27,7 @@ async def test_an_order_says_what_can_come_back(
 ) -> None:
     found = await shop.find_order(pool, database.talk(shop_id, DANA), 1042)
     assert found.order is not None
-    assert (found.order.status, found.order.tracking) == ("delivered", "NL48210466")
+    assert (found.order.status, found.order.tracking) == ("delivered", "TW48210466")
     foot, needles = found.order.items
     assert (foot.total, foot.can_be_returned) == ("$84.00", True)
     assert (needles.total, needles.can_be_returned) == ("$15.00", False)
@@ -100,6 +100,17 @@ async def test_a_turned_down_request_is_not_raised_again(
     again = await shop.request_refund(pool, who, 1042, "FT-WALK", "ask once more")
     assert (again.ok, again.code, again.a_person_can_help) == (False, "rejected_before", True)
     assert "screw is missing" in again.message
+    assert len(actions(database, shop_id)) == 1
+
+
+async def test_an_approved_request_that_failed_goes_to_a_person(
+    database: Database, pool: Pool, shop_id: UUID
+) -> None:
+    who = database.talk(shop_id, DANA)
+    await shop.request_refund(pool, who, 1042, "FT-WALK", "does not fit")
+    database.decide(who, "update shop.actions set status = 'failed', decided_by = 'Rosa'")
+    again = await shop.request_refund(pool, who, 1042, "FT-WALK", "where is my money")
+    assert (again.ok, again.code, again.a_person_can_help) == (False, "failed_before", True)
     assert len(actions(database, shop_id)) == 1
 
 

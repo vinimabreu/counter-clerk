@@ -41,18 +41,18 @@ select shop.template_workspace(), v.* from (values
 
 insert into shop.orders (workspace_id, id, customer_id, status, placed_on, delivered_on, carrier, tracking)
 select shop.template_workspace(), v.id, v.c, v.s, v.p::date, v.d::date, v.carrier, v.tracking from (values
-  (1017, 3, 'delivered',  '2026-12-07', '2026-12-12', 'Northline Parcel', 'NL48201177'),
-  (1018, 3, 'delivered',  '2026-12-08', '2026-12-13', 'Northline Parcel', 'NL48201964'),
-  (1027, 5, 'delivered',  '2026-12-15', '2026-12-20', 'Northline Parcel', 'NL48207310'),
-  (1029, 6, 'delivered',  '2026-12-17', '2026-12-22', 'Northline Parcel', 'NL48208845'),
-  (1031, 2, 'shipped',    '2027-01-07', null,         'Northline Parcel', 'NL48213077'),
-  (1035, 4, 'delivered',  '2026-12-30', '2027-01-04', 'Northline Parcel', 'NL48212230'),
+  (1017, 3, 'delivered',  '2026-12-07', '2026-12-12', 'Tumbleweft Parcel', 'TW48201177'),
+  (1018, 3, 'delivered',  '2026-12-08', '2026-12-13', 'Tumbleweft Parcel', 'TW48201964'),
+  (1027, 5, 'delivered',  '2026-12-15', '2026-12-20', 'Tumbleweft Parcel', 'TW48207310'),
+  (1029, 6, 'delivered',  '2026-12-17', '2026-12-22', 'Tumbleweft Parcel', 'TW48208845'),
+  (1031, 2, 'shipped',    '2027-01-07', null,         'Tumbleweft Parcel', 'TW48213077'),
+  (1035, 4, 'delivered',  '2026-12-30', '2027-01-04', 'Tumbleweft Parcel', 'TW48212230'),
   (1036, 4, 'cancelled',  '2026-12-31', null,         null,               null),
-  (1039, 2, 'delivered',  '2026-12-28', '2027-01-02', 'Northline Parcel', 'NL48211590'),
-  (1040, 5, 'delivered',  '2027-01-03', '2027-01-07', 'Northline Parcel', 'NL48212908'),
-  (1042, 1, 'delivered',  '2026-12-23', '2026-12-29', 'Northline Parcel', 'NL48210466'),
+  (1039, 2, 'delivered',  '2026-12-28', '2027-01-02', 'Tumbleweft Parcel', 'TW48211590'),
+  (1040, 5, 'delivered',  '2027-01-03', '2027-01-07', 'Tumbleweft Parcel', 'TW48212908'),
+  (1042, 1, 'delivered',  '2026-12-23', '2026-12-29', 'Tumbleweft Parcel', 'TW48210466'),
   (1043, 1, 'processing', '2027-01-10', null,         null,               null),
-  (1044, 6, 'shipped',    '2027-01-09', null,         'Northline Parcel', 'NL48213822')
+  (1044, 6, 'shipped',    '2027-01-09', null,         'Tumbleweft Parcel', 'TW48213822')
 ) v (id, c, s, p, d, carrier, tracking);
 
 insert into shop.order_lines (workspace_id, order_id, line_no, customer_id, sku, qty, unit_cents)

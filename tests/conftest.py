@@ -68,7 +68,10 @@ class Database:
 def database() -> Iterator[Database]:
     server = os.environ.get("COUNTER_TEST_ADMIN_URL")
     if not server:
-        pytest.skip("COUNTER_TEST_ADMIN_URL is not set")
+        reason = "COUNTER_TEST_ADMIN_URL is not set"
+        if os.environ.get("CI"):
+            pytest.fail(reason)
+        pytest.skip(reason)
     name = f"counter_test_{secrets.token_hex(4)}"
     passwords = {"counter_app": "test-app", "counter_tools": "test-tools"}
     with psycopg.connect(server, autocommit=True) as conn:

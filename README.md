@@ -45,7 +45,9 @@ python3.14 -m venv .venv
 COUNTER_TEST_ADMIN_URL=postgresql://postgres:local-only@127.0.0.1:55432/postgres .venv/bin/pytest
 ```
 
-The suite creates its own database and drops it afterwards. To watch the tools answer over HTTP:
+Without that variable the database tests are skipped, except in CI, where they fail. The suite
+creates its own database and drops it afterwards, but it also resets the passwords of the two
+roles, so do not point it at a server something else is using. To watch the tools answer over HTTP:
 
 ```sh
 export PYTHONPATH=src COUNTER_APP_PASSWORD=app COUNTER_TOOLS_PASSWORD=tools
