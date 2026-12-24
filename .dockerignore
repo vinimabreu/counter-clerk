@@ -1,0 +1,9 @@
+.git
+.venv
+node_modules
+web/dist
+.env
+.env.*
+models
+DIARIO.md
+**/__pycache__

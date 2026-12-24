@@ -1,0 +1,114 @@
+import asyncio
+import os
+import secrets
+import socket
+import threading
+import time
+from collections.abc import AsyncIterator, Iterator
+from dataclasses import dataclass
+from datetime import timedelta
+from uuid import UUID, uuid4
+
+import psycopg
+import pytest
+import uvicorn
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+
+from counterclerk.db import Pool, make_pool
+from counterclerk.identity import Identity
+from counterclerk.migrate import migrate
+from counterclerk.tools_server import create_app
+
+SECRET = "only-for-the-tests-" + "x" * 32
+DANA, PRIYA, MARCUS, ELENA, TOM, GRACE = range(1, 7)
+
+
+@pytest.fixture(scope="session")
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@dataclass
+class Database:
+    admin: str
+    app: str
+    tools: str
+
+    def as_admin(self, query: str, *args: object) -> list[tuple[object, ...]]:
+        with psycopg.connect(self.admin, autocommit=True) as conn:
+            cursor = conn.execute(query, args)
+            return cursor.fetchall() if cursor.description else []
+
+    def new_shop(self, ttl: timedelta = timedelta(hours=1)) -> UUID:
+        workspace = uuid4()
+        with psycopg.connect(self.app) as conn:
+            conn.execute("select shop.clone_workspace(%s, %s)", (workspace, ttl))
+        return workspace
+
+    def talk(self, workspace: UUID, customer: int, channel: str = "chat") -> Identity:
+        conversation = uuid4()
+        with psycopg.connect(self.app) as conn:
+            conn.execute("select set_config('app.workspace_id', %s, true)", (str(workspace),))
+            conn.execute(
+                "insert into shop.conversations (workspace_id, id, customer_id, channel)"
+                " values (%s, %s, %s, %s)",
+                (workspace, conversation, customer, channel),
+            )
+        return Identity(workspace, customer, conversation)
+
+    def decide(self, who: Identity, query: str, *args: object) -> int:
+        """Run a write the way the API does: its own role, inside this shop."""
+        with psycopg.connect(self.app) as conn:
+            conn.execute("select set_config('app.workspace_id', %s, true)", (str(who.workspace),))
+            return conn.execute(query, args).rowcount
+
+
+@pytest.fixture(scope="session")
+def database() -> Iterator[Database]:
+    server = os.environ.get("COUNTER_TEST_ADMIN_URL")
+    if not server:
+        pytest.skip("COUNTER_TEST_ADMIN_URL is not set")
+    name = f"counter_test_{secrets.token_hex(4)}"
+    passwords = {"counter_app": "test-app", "counter_tools": "test-tools"}
+    with psycopg.connect(server, autocommit=True) as conn:
+        conn.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
+    admin = make_conninfo(server, dbname=name)
+    migrate(admin, passwords)
+    urls = {r: make_conninfo(admin, user=r, password=p) for r, p in passwords.items()}
+    try:
+        yield Database(admin, urls["counter_app"], urls["counter_tools"])
+    finally:
+        with psycopg.connect(server, autocommit=True) as conn:
+            conn.execute(sql.SQL("drop database {} with (force)").format(sql.Identifier(name)))
+
+
+@pytest.fixture
+def shop_id(database: Database) -> UUID:
+    return database.new_shop()
+
+
+@pytest.fixture
+async def pool(database: Database) -> AsyncIterator[Pool]:
+    async with make_pool(database.tools, size=16) as pool:
+        yield pool
+
+
+@pytest.fixture(scope="session")
+def tools_url(database: Database) -> Iterator[str]:
+    """The real server on a real port, with the role it has in production."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    app = create_app(database.tools, SECRET, ["127.0.0.1:*"])
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=lambda: asyncio.run(server.serve()), daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 10
+    while not server.started:
+        if time.monotonic() > deadline or not thread.is_alive():
+            raise RuntimeError("the tools server did not start")
+        time.sleep(0.02)
+    yield f"http://127.0.0.1:{port}/mcp"
+    server.should_exit = True
+    thread.join(timeout=10)
