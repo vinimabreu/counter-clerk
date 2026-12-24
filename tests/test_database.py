@@ -64,11 +64,12 @@ def test_every_table_is_locked_down_and_no_role_can_delete(database: Database) -
         "select relname, relrowsecurity and relforcerowsecurity, pg_get_userbyid(relowner)"
         " from pg_class where relnamespace = 'shop'::regnamespace and relkind = 'r'"
     )
-    assert len(rows) == 11
+    assert len(rows) == 14
     assert {(secured, owner) for _, secured, owner in rows} == {(True, "counter_owner")}
     assert (
         database.as_admin(
-            "select 1 from information_schema.role_table_grants where table_schema = 'shop'"
+            "select 1 from information_schema.role_table_grants"
+            " where table_schema in ('shop', 'spend')"
             " and grantee in ('counter_app', 'counter_tools')"
             " and privilege_type in ('DELETE', 'TRUNCATE')"
         )
@@ -89,8 +90,11 @@ def test_without_a_shop_there_is_nothing_to_see(
         for (name,) in database.as_admin(
             "select relname from pg_class"
             " where relnamespace = 'shop'::regnamespace and relkind = 'r'"
+            " and has_table_privilege(%s, oid, 'select')",
+            f"counter_{role}",
         )
     ]
+    assert len(tables) == {"app": 14, "tools": 11}[role]
     template = Identity(UUID(int=0), DANA, uuid4())
     for who in (None, template):
         with session(getattr(database, role), who) as conn:
@@ -213,6 +217,13 @@ def test_one_booking_per_slot_and_per_machine_even_without_the_code_above(
         "insert into shop.conversations select * from shop.conversations",
         "select shop.clone_workspace(gen_random_uuid(), interval '1 hour')",
         "select shop.purge_expired_workspaces()",
+        "select * from shop.messages",
+        "select * from shop.turns",
+        "insert into shop.payments select id, 'RF-1', 1 from shop.workspaces",
+        "select * from shop.unfinished_requests()",
+        "select * from spend.calls",
+        "select spend.since(now())",
+        "select spend.settle(gen_random_uuid(), 0, null)",
     ],
 )
 def test_the_tools_have_no_grant_for(database: Database, shop_id: UUID, statement: str) -> None:
@@ -281,3 +292,56 @@ def test_migrating_again_changes_nothing_and_leaves_copies_alone(database: Datab
     assert migrate(database.admin, {}) == []
     assert (database.as_admin(counts, shop_id), database.as_admin(counts, UUID(int=0))) == before
     assert before[0] == before[1] == [(14,)]
+
+
+def test_what_a_sweep_picks_up(database: Database) -> None:
+    shop_id = database.new_shop()
+    unread = "insert into shop.messages values (%s, %s, 1, 'customer', 'Dana', 'hi', %s)"
+    lease = "update shop.conversations set turn_id = %s, turn_until = now() + %s where id = %s"
+
+    def conversation(state: str = "agent", seen: bool = False, left: int | None = None) -> UUID:
+        who = database.talk(shop_id, DANA)
+        database.as_admin(unread, shop_id, who.conversation, seen)
+        if left is not None:
+            database.as_admin(lease, uuid4(), timedelta(seconds=left), who.conversation)
+        database.decide(
+            who, "update shop.conversations set state = %s where id = %s", state, who.conversation
+        )
+        return who.conversation
+
+    expected = {conversation(), conversation(left=-1), conversation(left=-1, seen=True)}
+    conversation(left=60)
+    conversation(seen=True)
+    for state in ("needs_person", "person", "closed"):
+        conversation(state)
+        conversation(state, left=-1)
+    query = "select conversation_id from shop.unfinished_conversations() where workspace_id = %s"
+    with session(database.app, None) as conn:
+        assert {row[0] for row in conn.execute(query, (shop_id,))} == expected
+
+
+def test_only_approved_requests_are_waiting_to_be_carried_out(
+    database: Database, shop_id: UUID
+) -> None:
+    who = database.talk(shop_id, DANA)
+    with session(database.tools, who) as conn:
+        conn.execute(ASK, ask(who))
+    query = "select ref from shop.unfinished_requests() where workspace_id = %s"
+    for status in ("pending", "approved", "rejected", "executed", "failed"):
+        by = None if status == "pending" else "Rosa"
+        database.decide(who, "update shop.actions set status = %s, decided_by = %s", status, by)
+        with session(database.app, None) as conn:
+            found = conn.execute(query, (shop_id,)).fetchall()
+        assert found == ([(9001,)] if status == "approved" else []), status
+
+
+def test_a_shop_sees_only_what_its_own_conversations_cost(database: Database) -> None:
+    mine = database.talk(database.new_shop(), DANA)
+    theirs = Identity(database.new_shop(), DANA, mine.conversation)
+    reserve = "select spend.reserve(gen_random_uuid(), %s, %s, 'm', 7, 1000000000, 1000000000)"
+    cost = "select spend.of_conversation(%s)"
+    with session(database.app, mine) as conn:
+        conn.execute(reserve, (mine.workspace, mine.conversation))
+        assert conn.execute(cost, (mine.conversation,)).fetchone() == (7,)
+    with session(database.app, theirs) as conn:
+        assert conn.execute(cost, (mine.conversation,)).fetchone() == (0,)

@@ -3,8 +3,8 @@
 An AI agent that works a shop counter: it looks up orders, books repairs and queues refunds for a
 person to approve.
 
-**In progress.** What is here now is the shop without the AI: the database, the house rules and the
-MCP server with the tools an agent will use. There is no model call in this repository yet.
+**In progress.** The shop, the tools, the agent and the approval desk work. The page is a plain one
+for now. Next come the real panel, the machine manuals, email and a CRM.
 
 The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it.
 
@@ -32,6 +32,29 @@ Three things hold without trusting the model, or the Python above the database:
 Once a person takes a conversation over, the tools stop writing in it. A takeover waits for a write
 that is already in progress, and a write that arrives during a takeover waits and then gives up.
 
+## The agent
+
+`agent.py` is the whole loop: ask Claude, run the tools it asks for, send what it wrote.
+
+- **A person can step in at any moment.** The answer is checked against the conversation's state in
+  the same transaction that saves it, so one that was already on its way is dropped.
+- **It survives a restart.** The model's history is in Postgres and only grows. A worker holds a
+  conversation on a short lease; if it dies, the next one continues from the last saved step.
+- **When it cannot finish, a person gets it.** A refusal, an answer cut short, a timeout, no budget
+  or an error all end the same way: the conversation goes to the queue with the reason, and the
+  customer reads a line this code wrote.
+- **An approved refund is paid once.** The payment carries the request's own key, so carrying it out
+  again after a crash does not pay again. The provider here is a sandbox: a table.
+
+## What it can spend
+
+Before each call, `spend.py` sets aside the most it could cost: every byte sent counted as a token
+at the dearest input price, plus an answer of the maximum length. If that does not fit under the day
+or month cap, the call is not made. Afterwards the ledger keeps the real cost. A call that never
+came back stays charged in full, because it may have been. The caps live in Postgres behind a lock,
+so parallel conversations cannot spend the same last cent, and deleting a visitor's shop does not
+give the money back.
+
 ## Run it
 
 Python 3.14 and a Postgres 17 you can throw away:
@@ -47,7 +70,10 @@ COUNTER_TEST_ADMIN_URL=postgresql://postgres:local-only@127.0.0.1:55432/postgres
 
 Without that variable the database tests are skipped, except in CI, where they fail. The suite
 creates its own database and drops it afterwards, but it also resets the passwords of the two
-roles, so do not point it at a server something else is using. To watch the tools answer over HTTP:
+roles, so do not point it at a server something else is using. No test calls the model: a scripted
+one takes its place, and the test session refuses to look up any address outside this machine.
+
+To watch the tools answer over HTTP, with no model and no key:
 
 ```sh
 export PYTHONPATH=src COUNTER_APP_PASSWORD=app COUNTER_TOOLS_PASSWORD=tools
@@ -56,6 +82,16 @@ export APP_DATABASE_URL=postgresql://counter_app:app@127.0.0.1:55432/postgres
 export TOOLS_DATABASE_URL=postgresql://counter_tools:tools@127.0.0.1:55432/postgres
 .venv/bin/python -m counterclerk.migrate
 .venv/bin/python scripts/walkthrough.py
+```
+
+To talk to the agent, copy `.env.example` to `.env`, fill in the two secrets and an Anthropic API
+key, and start the two services. Then open http://localhost:8000.
+
+```sh
+set -a; . ./.env; set +a; export PYTHONPATH=src
+.venv/bin/python -m counterclerk.migrate
+.venv/bin/uvicorn --factory counterclerk.tools_server:from_env --port 8001 &
+.venv/bin/uvicorn --factory counterclerk.api:from_env --port 8000
 ```
 
 MIT licensed.

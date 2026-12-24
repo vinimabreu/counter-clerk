@@ -7,6 +7,7 @@ import time
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 import psycopg
@@ -22,6 +23,21 @@ from counterclerk.tools_server import create_app
 
 SECRET = "only-for-the-tests-" + "x" * 32
 DANA, PRIYA, MARCUS, ELENA, TOM, GRACE = range(1, 7)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def no_network() -> Iterator[None]:
+    """No test can reach the model API, whatever credentials this machine has."""
+    real = socket.getaddrinfo
+
+    def only_here(host: Any, *args: Any, **kwargs: Any) -> Any:
+        if host not in (None, "127.0.0.1", "localhost", "::1", b"127.0.0.1"):
+            raise OSError(f"tests do not leave this machine: {host}")
+        return real(host, *args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(socket, "getaddrinfo", only_here)
+        yield
 
 
 @pytest.fixture(scope="session")

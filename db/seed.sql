@@ -88,4 +88,5 @@ from (
 insert into shop.counters (workspace_id, name, value) values
   (shop.template_workspace(), 'action', 5000),
   (shop.template_workspace(), 'booking', 3000),
-  (shop.template_workspace(), 'sale', 7000);
+  (shop.template_workspace(), 'sale', 7000),
+  (shop.template_workspace(), 'message', 0);

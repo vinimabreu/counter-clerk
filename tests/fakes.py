@@ -1,0 +1,106 @@
+"""A model that follows a script, and a visitor that drives the real API."""
+
+import inspect
+import json
+from collections.abc import Awaitable, Callable
+from typing import Any
+from uuid import UUID
+
+import httpx2
+from anthropic.types import Message
+from fastapi import FastAPI
+
+USAGE = {"input_tokens": 40, "cache_creation_input_tokens": 60, "cache_read_input_tokens": 3000}
+
+type Step = Message | Exception | Callable[[], Message | Awaitable[Message]]
+
+
+def message(content: list[dict[str, Any]], stop: str, output: int = 50) -> Message:
+    """Built the way the SDK builds one, which lets a stop reason it does not know through."""
+    body: dict[str, Any] = {
+        "id": "msg_scripted",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-haiku-5-5",
+        "content": content,
+        "stop_reason": stop,
+        "stop_sequence": None,
+        "usage": USAGE | {"output_tokens": output},
+    }
+    return Message.construct(**body)
+
+
+def says(text: str) -> Message:
+    return message([{"type": "text", "text": text, "citations": None}], "end_turn")
+
+
+_ids = iter(range(1, 1_000_000))
+
+
+def calls(*tools: tuple[str, dict[str, Any]], stop: str = "tool_use") -> Message:
+    """Starts with a thinking block the way the API returns one: no text, only a signature."""
+    thinking = {"type": "thinking", "thinking": "", "signature": "c2lnbmVkIPCfp7U="}
+    uses = [
+        {"type": "tool_use", "id": f"toolu_{next(_ids)}", "name": name, "input": arguments}
+        for name, arguments in tools
+    ]
+    return message([thinking, *uses], stop)
+
+
+REFUND = ("request_refund", {"order_number": 1042, "sku": "FT-WALK", "reason": "does not fit"})
+
+
+class Scripted:
+    def __init__(self, *steps: Step) -> None:
+        self.steps = list(steps)
+        self.sent: list[str] = []
+
+    async def answer(self, request: dict[str, Any]) -> Message:
+        self.sent.append(json.dumps(request, ensure_ascii=False))
+        step = self.steps.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        if isinstance(step, Message):
+            return step
+        found = step()
+        return await found if inspect.isawaitable(found) else found
+
+    def messages(self, call: int = -1) -> list[dict[str, Any]]:
+        return list(json.loads(self.sent[call])["messages"])
+
+
+class Visitor:
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+        self.http = httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), base_url="https://shop.example"
+        )
+
+    async def enter(self) -> None:
+        assert (await self.http.post("/api/visits")).status_code == 201
+
+    async def start(self, customer: int) -> UUID:
+        answer = await self.http.post("/api/conversations", json={"customer_id": customer})
+        assert answer.status_code == 201, answer.text
+        return UUID(answer.json()["id"])
+
+    async def post(self, path: str, **body: object) -> int:
+        return (await self.http.post(f"/api/{path}", json=body)).status_code
+
+    async def say(self, conversation: UUID, text: str) -> int:
+        """Say it and wait until the shop has nothing left to do."""
+        status = await self.post(f"conversations/{conversation}/messages", text=text)
+        await self.settle()
+        return status
+
+    async def settle(self) -> None:
+        await self.app.state.worker.idle()
+
+    async def read(self, conversation: UUID) -> dict[str, Any]:
+        return dict((await self.http.get(f"/api/conversations/{conversation}")).json())
+
+    async def lines(self, conversation: UUID) -> list[tuple[str, str]]:
+        return [(m["author"], m["body"]) for m in (await self.read(conversation))["messages"]]
+
+    async def desk(self) -> dict[str, Any]:
+        return dict((await self.http.get("/api/desk")).json())

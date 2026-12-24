@@ -1,0 +1,363 @@
+"""The HTTP side: a visitor gets a shop of their own and plays both sides of the counter."""
+
+import asyncio
+import json
+import os
+import pathlib
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any
+from uuid import UUID, uuid4
+
+import jwt
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, StringConstraints
+
+from counterclerk import transcript
+from counterclerk.agent import Agent
+from counterclerk.db import ShopClosed, in_shop, make_pool
+from counterclerk.desk import Decision, Desk, NotPending, NotYours, Payments, Queue, SandboxPayments
+from counterclerk.identity import Identity, check_secret
+from counterclerk.model import Claude, Model
+from counterclerk.rules import dollars
+from counterclerk.spend import Meter
+from counterclerk.worker import Worker
+
+VISIT = timedelta(hours=24)
+MESSAGES_PER_VISIT = 30
+AUDIENCE = "counter-clerk-visit"
+PAGE = pathlib.Path(__file__).with_name("plain.html")
+
+Text = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=1000, pattern=r"^[^\x00]*$"),
+]
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=40, pattern=r"^[^\x00\n]*$"),
+]
+
+
+class Settings(BaseModel):
+    database_url: str
+    session_secret: str
+    tools_url: str
+    tools_secret: str
+    model_id: str
+    day_usd: float
+    month_usd: float
+    secure_cookie: bool = True
+
+
+class ShopOrder(BaseModel):
+    number: int
+    status: str
+    items: str
+    total: str
+
+
+class ShopCustomer(BaseModel):
+    id: int
+    name: str
+    city: str
+    orders: list[ShopOrder]
+
+
+class NewConversation(BaseModel):
+    customer_id: int
+
+
+class Opened(BaseModel):
+    id: UUID
+
+
+class Said(BaseModel):
+    text: Text
+
+
+class PersonSaid(BaseModel):
+    name: Name
+    text: Text
+
+
+class Decided(BaseModel):
+    decision: Decision
+    by: Name
+    note: Text | None = None
+
+
+class Line(BaseModel):
+    seq: int
+    author: transcript.Author
+    name: str
+    body: str
+    at: datetime
+
+
+class Step(BaseModel):
+    tool: str
+    arguments: dict[str, Any]
+    code: str | None
+    message: str | None
+
+
+class Conversation(BaseModel):
+    id: UUID
+    state: transcript.State
+    working: bool
+    messages: list[Line]
+    steps: list[Step]
+    cost_usd: float
+
+
+def create_app(
+    settings: Settings, *, model: Model, payments: Payments | None = None, sweep: bool = True
+) -> FastAPI:
+    check_secret(settings.session_secret)
+    pool = make_pool(settings.database_url)
+    desk = Desk(pool, payments or SandboxPayments(pool))
+    agent = Agent(
+        pool,
+        model=model,
+        model_id=settings.model_id,
+        meter=Meter(pool, day_usd=settings.day_usd, month_usd=settings.month_usd),
+        tools_url=settings.tools_url,
+        tools_secret=settings.tools_secret,
+    )
+    worker = Worker(pool, agent, desk)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        async with pool:
+            sweeping = asyncio.create_task(worker.run()) if sweep else None
+            yield
+            if sweeping:
+                sweeping.cancel()
+            await worker.stop()
+
+    app = FastAPI(title="counter-clerk", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.state.worker = worker
+
+    def visiting(visit: Annotated[str | None, Cookie()] = None) -> UUID:
+        try:
+            claims = jwt.decode(
+                visit or "",
+                settings.session_secret,
+                algorithms=["HS256"],
+                audience=AUDIENCE,
+                options={"require": ["aud", "sub", "exp"]},
+            )
+            return UUID(claims["sub"])
+        except (jwt.InvalidTokenError, ValueError) as error:
+            raise HTTPException(401, "Open a shop first.") from error
+
+    type Visit = Annotated[UUID, Depends(visiting)]
+    type Ref = Annotated[int, Path(ge=1, le=2_000_000_000)]
+
+    @app.exception_handler(ShopClosed)
+    async def closed(_: Request, __: ShopClosed) -> Response:
+        return JSONResponse({"detail": "This copy of the shop has closed."}, 410)
+
+    @app.exception_handler(NotPending)
+    async def decided_already(_: Request, __: NotPending) -> Response:
+        return JSONResponse({"detail": "That request is not waiting for a decision."}, 409)
+
+    @app.exception_handler(NotYours)
+    async def not_yours(_: Request, __: NotYours) -> Response:
+        return JSONResponse({"detail": "That conversation is not open for this."}, 409)
+
+    @app.get("/")
+    async def page() -> FileResponse:
+        return FileResponse(PAGE)
+
+    @app.get("/health")
+    async def health() -> dict[str, bool]:
+        async with pool.connection() as conn:
+            await conn.execute("select 1")
+        return {"ok": True}
+
+    @app.post("/api/visits", status_code=201)
+    async def open_shop(response: Response) -> dict[str, bool]:
+        workspace = uuid4()
+        async with pool.connection() as conn:
+            await conn.execute("select shop.clone_workspace(%s, %s)", (workspace, VISIT))
+        claims = {"aud": AUDIENCE, "sub": str(workspace), "exp": datetime.now(UTC) + VISIT}
+        response.set_cookie(
+            "visit",
+            jwt.encode(claims, settings.session_secret, algorithm="HS256"),
+            max_age=int(VISIT.total_seconds()),
+            httponly=True,
+            samesite="strict",
+            secure=settings.secure_cookie,
+        )
+        return {"ok": True}
+
+    @app.get("/api/shop")
+    async def customers(visit: Visit) -> list[ShopCustomer]:
+        async with in_shop(pool, visit) as (conn, _):
+            cursor = await conn.execute(
+                """
+                select k.id, k.name, k.city, o.id as number, o.status,
+                  string_agg(p.name, ', ' order by l.line_no) as items,
+                  sum(l.total_cents)::int as cents
+                from shop.customers k
+                join shop.orders o on o.workspace_id = k.workspace_id and o.customer_id = k.id
+                join shop.order_lines l on l.workspace_id = o.workspace_id and l.order_id = o.id
+                join shop.products p on p.workspace_id = l.workspace_id and p.sku = l.sku
+                group by k.id, k.name, k.city, o.id, o.status order by k.id, o.id
+                """
+            )
+            rows = await cursor.fetchall()
+        found: dict[int, ShopCustomer] = {}
+        for r in rows:
+            customer = found.setdefault(
+                r["id"], ShopCustomer(id=r["id"], name=r["name"], city=r["city"], orders=[])
+            )
+            customer.orders.append(
+                ShopOrder(
+                    number=r["number"],
+                    status=r["status"],
+                    items=r["items"],
+                    total=dollars(r["cents"]),
+                )
+            )
+        return list(found.values())
+
+    @app.post("/api/conversations", status_code=201)
+    async def start(visit: Visit, new: NewConversation) -> Opened:
+        opened = Opened(id=uuid4())
+        async with in_shop(pool, visit) as (conn, _):
+            cursor = await conn.execute(
+                "insert into shop.conversations (workspace_id, id, customer_id, channel)"
+                " select workspace_id, %s, id, 'chat' from shop.customers where id = %s",
+                (opened.id, new.customer_id),
+            )
+            if cursor.rowcount != 1:
+                raise HTTPException(404, "No such customer.")
+        return opened
+
+    @app.post("/api/conversations/{conversation}/messages", status_code=202)
+    async def customer_says(visit: Visit, conversation: UUID, said: Said) -> dict[str, int]:
+        async with in_shop(pool, visit) as (conn, _):
+            state = await transcript.lock(conn, conversation)
+            if state is None:
+                raise HTTPException(404, "No such conversation.")
+            if state == "closed":
+                raise NotYours
+            cursor = await conn.execute(
+                "update shop.counters set value = value + 1"
+                " where name = 'message' and value < %s returning value",
+                (MESSAGES_PER_VISIT,),
+            )
+            if await cursor.fetchone() is None:
+                raise HTTPException(429, f"This visit had its {MESSAGES_PER_VISIT} messages.")
+            cursor = await conn.execute(
+                "select c.customer_id, k.name from shop.conversations c join shop.customers k"
+                " on k.workspace_id = c.workspace_id and k.id = c.customer_id where c.id = %s",
+                (conversation,),
+            )
+            row = await cursor.fetchone()
+            if row is None:
+                raise HTTPException(404, "No such conversation.")
+            seq = await transcript.add(conn, conversation, "customer", row["name"], said.text)
+        worker.answer(Identity(visit, row["customer_id"], conversation))
+        return {"seq": seq}
+
+    @app.get("/api/conversations/{conversation}")
+    async def read(visit: Visit, conversation: UUID) -> Conversation:
+        async with in_shop(pool, visit) as (conn, _):
+            cursor = await conn.execute(
+                "select state, turn_id is not null as working, spend.of_conversation(id) as micros"
+                " from shop.conversations where id = %s",
+                (conversation,),
+            )
+            about = await cursor.fetchone()
+            if about is None:
+                raise HTTPException(404, "No such conversation.")
+            cursor = await conn.execute(
+                "select seq, author, author_name as name, body, created_at as at"
+                " from shop.messages where conversation_id = %s order by seq",
+                (conversation,),
+            )
+            lines = [Line(**r) for r in await cursor.fetchall()]
+            cursor = await conn.execute(
+                "select content from shop.turns where conversation_id = %s and role <> 'system'"
+                " order by seq",
+                (conversation,),
+            )
+            turns = [json.loads(r["content"]) for r in await cursor.fetchall()]
+        return Conversation(
+            id=conversation,
+            state=about["state"],
+            working=about["working"],
+            messages=lines,
+            steps=_steps(turns),
+            cost_usd=about["micros"] / 1_000_000,
+        )
+
+    @app.get("/api/desk")
+    async def queue(visit: Visit) -> Queue:
+        return await desk.queue(visit)
+
+    @app.post("/api/desk/requests/{ref}")
+    async def decide(visit: Visit, ref: Ref, decided: Decided) -> dict[str, bool]:
+        await desk.decide(visit, ref, decided.decision, decided.by, decided.note)
+        if decided.decision == "approve":
+            worker.carry_out(visit, ref)
+        return {"ok": True}
+
+    @app.post("/api/desk/conversations/{conversation}/take")
+    async def take(visit: Visit, conversation: UUID) -> dict[str, bool]:
+        await desk.take(visit, conversation)
+        return {"ok": True}
+
+    @app.post("/api/desk/conversations/{conversation}/messages")
+    async def person_says(visit: Visit, conversation: UUID, said: PersonSaid) -> dict[str, bool]:
+        await desk.say(visit, conversation, said.name, said.text)
+        return {"ok": True}
+
+    @app.post("/api/desk/conversations/{conversation}/close")
+    async def close(visit: Visit, conversation: UUID) -> dict[str, bool]:
+        await desk.close(visit, conversation)
+        return {"ok": True}
+
+    return app
+
+
+def _steps(turns: list[list[dict[str, Any]]]) -> list[Step]:
+    """What the agent looked up and did, paired with what came back."""
+    results = {
+        b["tool_use_id"]: b["content"] for turn in turns for b in turn if b["type"] == "tool_result"
+    }
+    steps = []
+    for block in (b for turn in turns for b in turn if b["type"] == "tool_use"):
+        try:
+            outcome = json.loads(results.get(block["id"], "{}"))
+        except ValueError:
+            outcome = {"code": "refused", "message": results[block["id"]]}
+        steps.append(
+            Step(
+                tool=block["name"],
+                arguments=block["input"],
+                code=outcome.get("code"),
+                message=outcome.get("message"),
+            )
+        )
+    return steps
+
+
+def from_env() -> FastAPI:
+    env = os.environ
+    settings = Settings(
+        database_url=env["APP_DATABASE_URL"],
+        session_secret=env["SESSION_SECRET"],
+        tools_url=env["TOOLS_URL"],
+        tools_secret=env["TOOLS_TOKEN_SECRET"],
+        model_id=env["AGENT_MODEL"],
+        day_usd=float(env["SPEND_CAP_DAY_USD"]),
+        month_usd=float(env["SPEND_CAP_MONTH_USD"]),
+        secure_cookie=env.get("INSECURE_COOKIE") != "1",
+    )
+    return create_app(settings, model=Claude(env["ANTHROPIC_API_KEY"]))

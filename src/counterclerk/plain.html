@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>counter-clerk</title>
+<style>
+  body { font: 16px/1.5 system-ui; margin: 1.5rem; display: grid; gap: 2rem; }
+  @media (min-width: 60rem) { body { grid-template-columns: 1fr 1fr; } }
+  p { margin: .4rem 0; white-space: pre-wrap; }
+  form { display: flex; gap: .5rem; margin: .5rem 0; }
+  form input { flex: 1; min-width: 0; }
+  input, select, button { font: inherit; padding: .3rem .5rem; }
+  small { color: #555; }
+</style>
+<main>
+  <h1>Pennywhistle Sewing</h1>
+  <p><label>You are <select id="customer"></select></label></p>
+  <p id="orders"></p>
+  <div id="talk" aria-live="polite"></div>
+  <form id="ask">
+    <input id="text" maxlength="1000" required aria-label="Message to the shop">
+    <button>Send</button>
+  </form>
+  <h2>What the agent did</h2>
+  <div id="steps"></div>
+</main>
+<aside>
+  <h1>Behind the counter</h1>
+  <h2>Waiting for a decision</h2>
+  <div id="requests"></div>
+  <h2>Needs a person</h2>
+  <div id="people"></div>
+  <p id="problem" role="alert"></p>
+</aside>
+<script>
+const $ = id => document.getElementById(id);
+const ME = "Shop staff";
+let customers = [], talk = null, shown = "";
+
+async function api(path, body) {
+  const answer = await fetch("/api/" + path, body === undefined ? {} : {
+    method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body),
+  });
+  const data = await answer.json();
+  if (!answer.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : "That was not accepted.";
+    throw Object.assign(new Error(detail), {status: answer.status});
+  }
+  return data;
+}
+
+// Everything the shop, the customer or the model wrote goes in as text, never as HTML.
+function line(parent, text, tag = "p") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function button(parent, label, path, body) {
+  const node = line(parent, label, "button");
+  node.type = "button";
+  node.onclick = () => attempt(() => api(path, typeof body === "function" ? body() : body));
+}
+
+async function attempt(action) {
+  $("problem").textContent = "";
+  try { await action(); await refresh(); } catch (error) { $("problem").textContent = error.message; }
+}
+
+function choose() {
+  talk = null;
+  const c = customers.find(c => c.id === Number($("customer").value));
+  $("orders").textContent = c.orders
+    .map(o => `Order ${o.number}, ${o.status}: ${o.items} (${o.total})`).join("\n");
+}
+
+async function refresh() {
+  const desk = await api("desk");
+  const chat = talk && await api("conversations/" + talk);
+  const now = JSON.stringify([desk, chat]);
+  if (now === shown) return;
+  shown = now;
+  for (const id of ["talk", "steps", "requests"]) $(id).replaceChildren();
+  for (const m of chat?.messages ?? []) line($("talk"), `${m.name}: ${m.body}`);
+  if (chat?.working) line($("talk"), "...");
+  for (const s of chat?.steps ?? [])
+    line($("steps"), `${s.tool} ${JSON.stringify(s.arguments)}\n${s.message ?? (chat.working ? "running" : "not run")}`);
+  if (chat) line($("steps"), `Model cost so far: $${chat.cost_usd.toFixed(4)}`, "small");
+  for (const r of desk.requests) {
+    const box = line($("requests"), `RF-${r.ref}, ${r.kind}, ${r.amount}: ${r.item}` +
+      (r.replacement ? ` for ${r.replacement}` : "") +
+      `\n${r.customer}, order ${r.order_number}: ${r.reason}\n`);
+    button(box, "Approve", "desk/requests/" + r.ref, {decision: "approve", by: ME});
+    button(box, "Reject", "desk/requests/" + r.ref, {decision: "reject", by: ME});
+  }
+  people(desk.conversations);
+}
+
+// Rebuilt only when the list changes, so a reply being typed is not wiped.
+function people(list) {
+  const key = JSON.stringify(list);
+  if ($("people").dataset.key === key) return;
+  $("people").dataset.key = key;
+  $("people").replaceChildren();
+  for (const c of list) {
+    const path = `desk/conversations/${c.conversation}/`;
+    const box = line($("people"), `${c.customer}: ${c.summary ?? "taken over"}\n`);
+    if (c.state === "needs_person") { button(box, "Take it", path + "take", {}); continue; }
+    const reply = document.createElement("input");
+    reply.maxLength = 1000;
+    reply.setAttribute("aria-label", `Reply to ${c.customer}`);
+    box.append(reply);
+    button(box, "Reply", path + "messages", () => {
+      const text = reply.value;
+      reply.value = "";
+      return {name: ME, text};
+    });
+    button(box, "Close", path + "close", {});
+  }
+}
+
+$("customer").onchange = () => attempt(async () => choose());
+$("ask").onsubmit = event => {
+  event.preventDefault();
+  attempt(async () => {
+    talk ??= (await api("conversations", {customer_id: Number($("customer").value)})).id;
+    await api(`conversations/${talk}/messages`, {text: $("text").value});
+    $("text").value = "";
+  });
+};
+
+(async () => {
+  try { customers = await api("shop"); }
+  catch (error) {
+    if (![401, 410].includes(error.status)) throw error;
+    await api("visits", {});
+    customers = await api("shop");
+  }
+  for (const c of customers) $("customer").add(new Option(`${c.name}, ${c.city}`, c.id));
+  choose();
+  await refresh();
+  setInterval(() => refresh().catch(e => { $("problem").textContent = e.message; }), 1000);
+})().catch(error => { $("problem").textContent = error.message; });
+</script>
+</html>
