@@ -114,7 +114,7 @@ class Agent:
                     news = await self._send(who, turn, content, history, recorded)
                     if news is None:
                         return
-                    history.append(news)
+                    history += news
                     continue
                 history.append(await self._remember(who, turn, "assistant", content))
             results = await self._run(who, turn, tools, history[-1]["content"])
@@ -290,16 +290,48 @@ class Agent:
             if unread[0]["first"] and unread[0]["subject"]:
                 # The customer wrote it, so it stays with the customer's words.
                 said[0] = f"Subject: {unread[0]['subject']}\n\n{said[0]}"
-            from_us = [opening] if unread[0]["first"] else []
-            if shop := [m["body"] for m in unread if m["author"] == "shop"]:
-                from_us.append(prompt.news(shop))
             await self._append(conn, who, "user", [{"type": "text", "text": s} for s in said])
-            if from_us:
-                await self._append(conn, who, "system", "\n".join(from_us))
+            first = [opening] if unread[0]["first"] else []
+            if shop := [m["body"] for m in unread if m["author"] == "shop"]:
+                await self._tell(conn, who, shop, first)
+            elif first:
+                await self._append(conn, who, "system", opening)
             await conn.execute(
                 "update shop.messages set seen = true where conversation_id = %s and seq <= %s",
                 (who.conversation, unread[-1]["seq"]),
             )
+
+    async def _tell(
+        self, conn: Conn, who: Identity, news: list[str], first: list[str]
+    ) -> list[dict[str, Any]]:
+        """Give the model what the shop decided, and look the order up again in its name.
+
+        The news alone is not enough. The last tool result still says "pending", and the model is
+        right to trust tools more than a line in the middle of a conversation: it once told a
+        customer that the shop's own news was wrong. The lookup is real, it runs like any other.
+        """
+        cursor = await conn.execute(
+            "select distinct order_id from shop.actions"
+            " where conversation_id = %s and status <> 'pending' order by order_id",
+            (who.conversation,),
+        )
+        look = [
+            {
+                "type": "tool_use",
+                "id": f"toolu_{uuid4().hex}",
+                "name": "find_order",
+                "input": {"order_number": row["order_id"]},
+            }
+            for row in await cursor.fetchall()
+        ]
+        turns: list[dict[str, Any]] = [
+            {"role": "system", "content": "\n".join([*first, prompt.news(news)])}
+        ]
+        if look:
+            turns.append({"role": "assistant", "content": look})
+        for t in turns:
+            await self._append(conn, who, t["role"], t["content"])
+        return turns
 
     async def _history(self, who: Identity) -> list[dict[str, Any]]:
         async with in_shop(self._pool, who.workspace) as (conn, _):
@@ -340,7 +372,7 @@ class Agent:
         content: list[dict[str, Any]],
         history: list[dict[str, Any]],
         recorded: bool,
-    ) -> dict[str, Any] | None:
+    ) -> list[dict[str, Any]] | None:
         """The last look at who has the conversation happens here, with the row locked.
 
         If the shop told the customer something while this was being written, it is out of date.
@@ -358,9 +390,7 @@ class Agent:
                 (who.conversation,),
             )
             if told := sorted((m["seq"], m["body"]) for m in await cursor.fetchall()):
-                news = prompt.news([body for _, body in told])
-                await self._append(conn, who, "system", news)
-                return {"role": "system", "content": news}
+                return await self._tell(conn, who, [body for _, body in told], [])
             await self._append(conn, who, "assistant", content)
             await transcript.add(
                 conn,

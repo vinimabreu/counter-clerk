@@ -78,6 +78,7 @@ async def test_a_refund_from_the_question_to_the_money(shop: Open, database: Dat
     assert [(s["tool"], s["code"]) for s in seen["steps"]] == [
         ("find_order", "found"),
         ("request_refund", "waiting_for_approval"),
+        ("find_order", "found"),  # Ours: the last thing the model reads is what is true now.
     ]
     assert seen["cost_usd"] == pytest.approx(4 * 67e-6)
     assert [(r["status"], r["decided_by"]) for r in seen["requests"]] == [("executed", "Rosa")]
@@ -86,10 +87,32 @@ async def test_a_refund_from_the_question_to_the_money(shop: Open, database: Dat
     assert lines[0] < seen["steps"][0]["at"] < seen["steps"][1]["at"] < lines[1]
     assert [m["role"] for m in model.messages()] == [
         *("user", "system", "assistant", "user", "assistant", "user", "assistant"),
-        *("user", "system"),
+        *("user", "system", "assistant", "user"),
     ]
     assert "Dana Whitlock, by chat. Today is Tuesday, 2027-01-12" in model.messages()[1]["content"]
-    assert approved in model.messages()[-1]["content"]
+    assert approved in model.messages()[-3]["content"]
+    assert looked_up(model.messages())["status"] == "executed"
+
+
+def looked_up(messages: list[dict[str, Any]]) -> dict[str, Any]:
+    """The request on the walking foot, as the last thing in the conversation tells it."""
+    [call], [result] = messages[-2]["content"], messages[-1]["content"]
+    assert (call["name"], call["input"]) == ("find_order", {"order_number": 1042})
+    assert (result["type"], result["tool_use_id"]) == ("tool_result", call["id"])
+    foot = json.loads(result["content"])["order"]["items"][0]
+    return dict(foot["request"])
+
+
+async def test_a_refusal_is_looked_up_too(shop: Open) -> None:
+    model = Scripted(calls(REFUND), says("In the queue."), says("It was turned down."))
+    async with shop(model) as visitor:
+        talk = await visitor.start(DANA)
+        await visitor.say(talk, "Refund the walking foot, please")
+        await visitor.post("desk/requests/5001", decision="reject", by="Rosa", note="It was used.")
+        await visitor.say(talk, "Any news?")
+    seen = looked_up(model.messages())
+    assert (seen["status"], seen["note"]) == ("rejected", "It was used.")
+    assert len(model.sent) == 3
 
 
 async def test_the_history_only_grows_and_comes_back_byte_for_byte(shop: Open) -> None:
@@ -166,8 +189,9 @@ async def test_an_answer_written_before_the_decision_is_not_sent_after_it(
     assert said == ["It was approved.", "Any time."]
     # The news comes after the tool's answer, and what was never sent is not in the history either.
     roles = [m["role"] for m in model.messages(2)]
-    assert roles == ["user", "system", "assistant", "user", "system"]
-    assert "was approved: $84.00" in model.messages(2)[-1]["content"]
+    assert roles == ["user", "system", "assistant", "user", "system", "assistant", "user"]
+    assert "was approved: $84.00" in model.messages(2)[-3]["content"]
+    assert looked_up(model.messages(2))["status"] == "executed"
     assert "still in the queue" not in "".join(model.sent)
     # The customer's own words are not news from the shop: they open the next turn.
     assert [m["role"] for m in model.messages()][-2:] == ["assistant", "user"]
