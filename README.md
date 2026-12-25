@@ -3,8 +3,8 @@
 An AI agent that works a shop counter: it looks up orders, books repairs and queues refunds for a
 person to approve.
 
-**In progress.** The shop, the tools, the agent, the panel, the machine manuals and what a public
-address needs all work. Next come email and a CRM.
+**In progress.** The shop, the tools, the agent, the panel, the machine manuals, email and what a
+public address needs all work. Next comes a CRM.
 
 The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it.
 
@@ -89,6 +89,40 @@ The questions and the manuals have the same author, which is easier than real li
 short, about 4,100 words together, would also fit in the prompt. The search is here for the shop
 whose manuals do not.
 
+## Email
+
+A customer can write an email instead of using the chat. It becomes a conversation at the same
+counter, and what the shop says goes back by email in the same thread: the assistant's answers, a
+person's, and the news about a refund.
+
+- **No email is lost or answered twice.** How far the mailbox was read is kept in the database, not
+  as a "read" mark, so a person who opens an email first does not hide it. One that comes in twice
+  is known by its Message-ID.
+- **An answer waits until it is sent.** It is stored first, and a mail server that is down only
+  delays it. One that is turned down, or put off for a whole day, goes to a person. If this stops between sending an answer and noting that it was sent, the same email
+  goes out again under the same Message-ID, so a customer may see that one twice.
+- **The "From" line is not believed.** Anybody can type one. In a real mailbox, an email reaches the
+  assistant only if that mailbox's own server says that DMARC passed for the sender's domain.
+  Otherwise a person gets it, with a note that says why. Answers go to the address on file, never
+  to one the email asks for.
+- **A reply finds its conversation by Message-ID,** and only one of the same customer in the same
+  shop. The subject decides nothing.
+- **A machine gets no answer.** Automatic replies and mailing lists are skipped, an email of ours
+  that comes back undelivered gets a person, and so does a customer who sends more than ten in an
+  hour, in one conversation or in several.
+- **People and the model read the same text.** The quoted email and the signature are cut off, HTML
+  becomes text, and attachments are named but not opened. Only the first 250 KB are read. An email
+  that cannot be read is starred in the mailbox, and the ones behind it go on.
+
+The demo runs a real IMAP and SMTP server, [GreenMail](https://greenmail-mail-test.github.io/greenmail/),
+on the network that has no way out, so no email can leave. The customer's side of the page stands in
+for their mail program and sends through that server. The sender check is off there, because nobody
+outside can reach it. Without money for a live answer, an email goes to a person: the recordings are
+of chats.
+
+It has not met a real mailbox yet. It signs in with a password over TLS, which Microsoft 365 no
+longer takes for IMAP: that needs OAuth, and it is not written.
+
 ## What it can spend
 
 Before each call, `spend.py` sets aside the most it could cost: every byte sent counted as a token
@@ -152,7 +186,7 @@ The limit by address needs a proxy in front that writes the visitor's address in
 ## The panel
 
 One page shows both sides of the counter: the queue and the case on the left, the customer's chat
-on the right. A visitor plays both. Yellow marks what waits for a person, and nothing else.
+or mail on the right. A visitor plays both. Yellow marks what waits for a person, and nothing else.
 
 - **A case has what a decision needs:** the amount, the order's dates, the reason, what the
   assistant looked up and the conversation itself. Approving keeps the case on the page, so its
@@ -181,7 +215,7 @@ The build downloads the search model, 133 MB, from Hugging Face. Then open http:
 Only that port is published, and only on this machine. The database, the tools and the API run as
 separate containers. The two that run this code have no write access to their own disk, and each
 gets only the passwords it uses. The model key goes to the API alone, and so does the internet: the
-database and the tools have no way out.
+database, the tools and the mail server have no way out.
 
 Every message a visitor sends calls the model, which costs money, up to the caps in `.env`.
 
@@ -204,6 +238,9 @@ set -a; . ./.env; set +a; export PYTHONPATH=src
 .venv/bin/uvicorn --factory counterclerk.api:from_env --port 8000
 ```
 
+Email stays off until `MAIL_ADDRESS` is set. `tests/test_mailbox.py` starts with the command that runs
+the same mail server on its own.
+
 To change the panel, leave those two running and start `npm run dev` in `web/`.
 
 To watch the tools answer over HTTP with no model and no key, run `scripts/walkthrough.py` with the
@@ -216,8 +253,8 @@ COUNTER_TEST_ADMIN_URL=postgresql://postgres:local-only@127.0.0.1:55432/postgres
 (cd web && npm test)
 ```
 
-Without that variable the database tests are skipped, and without the search model the few that need
-it are, except in CI, where both fail. The suite
+Without that variable the database tests are skipped, without the search model the few that need it
+are, and without `COUNTER_TEST_MAIL` the ones against a real mail server. In CI all of them fail. The suite
 creates its own database and drops it afterwards, but it also resets the passwords of the two
 roles, so do not point it at a server something else is using. No test calls the model: a scripted
 one takes its place, and the test session refuses to look up any address outside this machine.
