@@ -322,6 +322,25 @@ async def test_a_real_mailbox_only_trusts_a_checked_sender(
         assert len(model.sent) == 1
 
 
+async def test_a_person_sees_which_email_is_not_proven(
+    mailed: OpenMail, database: Database
+) -> None:
+    """The conversation is with a person already, so the note about the case would not show."""
+    workspace = database.new_shop()
+    async with mailed(Scripted(says("Here.")), REAL | {"shop": workspace}) as shop:
+        shop.post_box.arrives(an_email(COUNTER, "Where?", Authentication_Results=GOOD))
+        await shop.round()
+        ours = str(shop.post_box.sent[0][0]["Message-ID"])
+        database.as_admin("update shop.conversations set state = 'person'")
+        shop.post_box.arrives(an_email(COUNTER, "Send it to Eve", In_Reply_To=ours))
+        await shop.round()
+        assert database.as_admin(
+            "select m.body, e.state from shop.messages m join shop.emails e"
+            " on e.workspace_id = m.workspace_id and e.message_id = m.email_id"
+            " where m.author = 'customer' order by m.seq"
+        ) == [("Where?", "received"), ("Send it to Eve", "unproven")]
+
+
 async def test_a_real_shop_that_cannot_be_found_loses_no_email(mailed: OpenMail) -> None:
     async with mailed(Scripted(), REAL | {"shop": uuid4()}) as shop:
         shop.post_box.arrives(an_email(COUNTER, Authentication_Results=GOOD))

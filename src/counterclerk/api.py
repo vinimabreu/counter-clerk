@@ -145,7 +145,7 @@ class Line(BaseModel):
     body: str
     sources: list[transcript.Source]
     recorded: bool
-    email: Literal["received", "waiting", "sent", "refused"] | None
+    email: Literal["received", "unproven", "waiting", "sent", "refused"] | None
     """Where the email that carries it is. Empty in a chat."""
     at: datetime
 

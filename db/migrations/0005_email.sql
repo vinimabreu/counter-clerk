@@ -4,12 +4,13 @@
 alter table shop.conversations add column subject text check (length(subject) between 1 and 200);
 
 -- One row per email in either direction. Its Message-ID is what a reply points at, and what tells
--- an email that comes in twice from a new one.
+-- an email that comes in twice from a new one. An "unproven" one came in with nothing that shows who
+-- sent it.
 create table shop.emails (
   workspace_id uuid not null,
   message_id text not null check (length(message_id) between 3 and 500),
   conversation_id uuid not null,
-  state text not null check (state in ('received', 'ready', 'sent', 'refused')),
+  state text not null check (state in ('received', 'unproven', 'ready', 'sent', 'refused')),
   created_at timestamptz not null default clock_timestamp(),
   primary key (workspace_id, message_id),
   foreign key (workspace_id, conversation_id) references shop.conversations on delete cascade

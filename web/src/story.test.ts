@@ -196,6 +196,7 @@ describe("the customer's mailbox", () => {
   test("the counter is told about what did not arrive, and only about that", () => {
     expect(delivery(line("agent", "waiting"))).toBe("Not sent yet");
     expect(delivery(line("agent", "refused"))).toBe("Not delivered");
+    expect(delivery(line("customer", "unproven"))).toBe("Sender not proven");
     expect(delivery(line("agent", "sent"))).toBeNull();
     expect(delivery(line("customer", "received"))).toBeNull();
     expect(delivery(line("agent", null))).toBeNull();

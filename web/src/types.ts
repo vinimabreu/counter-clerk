@@ -25,7 +25,7 @@ export interface Line {
   body: string;
   sources: Source[];
   recorded: boolean;
-  email: "received" | "waiting" | "sent" | "refused" | null;
+  email: "received" | "unproven" | "waiting" | "sent" | "refused" | null;
   at: string;
 }
 

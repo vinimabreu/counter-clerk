@@ -130,10 +130,18 @@ export function arrived(lines: Line[]): Line[] {
   return lines.filter((line) => line.email === "received" || line.email === "sent");
 }
 
-/** What the desk should know about an email of ours that is not simply there. */
+/** What the desk should know about an email that did not simply arrive. */
 export function delivery(line: Line): string | null {
-  if (line.email === "waiting") return "Not sent yet";
-  return line.author !== "customer" && line.email === "refused" ? "Not delivered" : null;
+  switch (line.email) {
+    case "waiting":
+      return "Not sent yet";
+    case "refused":
+      return "Not delivered";
+    case "unproven":
+      return "Sender not proven";
+    default:
+      return null;
+  }
 }
 
 export function draft(customer: ShopCustomer): { subject: string; text: string } {

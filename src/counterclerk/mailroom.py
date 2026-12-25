@@ -175,6 +175,7 @@ class Mailroom:
             return True
         if email.automatic or email.sender == self.address_of(workspace):
             return True
+        proven = self.demo or email.verified
         async with in_shop(self._pool, workspace) as (conn, _):
             cursor = await conn.execute(
                 "select id, name, email from shop.customers where lower(email) = %s",
@@ -196,8 +197,8 @@ class Mailroom:
                 )
             cursor = await conn.execute(
                 "insert into shop.emails (workspace_id, message_id, conversation_id, state)"
-                " values (%s, %s, %s, 'received') on conflict do nothing",
-                (workspace, email.name, conversation),
+                " values (%s, %s, %s, %s) on conflict do nothing",
+                (workspace, email.name, conversation, "received" if proven else "unproven"),
             )
             if cursor.rowcount != 1:
                 raise _SeenBefore
@@ -208,7 +209,7 @@ class Mailroom:
                 "update shop.messages set email_id = %s where conversation_id = %s and seq = %s",
                 (email.name, conversation, seq),
             )
-            if not (self.demo or email.verified):
+            if not proven:
                 await transcript.hand_over(
                     conn,
                     conversation,
@@ -354,7 +355,7 @@ class Mailroom:
         cursor = await conn.execute(
             "select e.message_id, e.state from shop.emails e where e.conversation_id = %(id)s"
             " and e.created_at < (select created_at from shop.emails where message_id = %(name)s)"
-            " and e.state in ('received', 'sent') order by e.created_at",
+            " and e.state in ('received', 'unproven', 'sent') order by e.created_at",
             {"id": conversation, "name": name},
         )
         before = await cursor.fetchall()
@@ -365,7 +366,7 @@ class Mailroom:
         message["Date"] = utils.localtime()
         message["Message-ID"] = name
         names = [e["message_id"] for e in before]
-        message["In-Reply-To"] = [e["message_id"] for e in before if e["state"] == "received"][-1]
+        message["In-Reply-To"] = [e["message_id"] for e in before if e["state"] != "sent"][-1]
         message["References"] = " ".join(names[:1] + names[1:][-9:])
         if all(m["author"] != "person" for m in said):
             message["Auto-Submitted"] = "auto-replied"
