@@ -610,6 +610,10 @@ button:disabled {
   display: none;
 }
 
+.aside + .aside {
+  margin-top: 12px;
+}
+
 .openers button {
   display: block;
   text-align: left;
