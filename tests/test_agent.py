@@ -115,6 +115,31 @@ async def test_a_refusal_is_looked_up_too(shop: Open) -> None:
     assert len(model.sent) == 3
 
 
+async def test_only_what_was_decided_here_is_looked_up(shop: Open, database: Database) -> None:
+    asked = [
+        ("request_refund", {"order_number": order, "sku": sku, "reason": "not needed"})
+        for order, sku in ((1027, "QL-Q7"), (1040, "BLT-210"))
+    ]
+    model = Scripted(calls(REFUND), says("Asked."), calls(*asked), says("Asked."), says("One was."))
+    async with shop(model) as visitor:
+        dana, other = await visitor.start(DANA), await visitor.start(5)
+        # No customer has two orders that can both come back, so one of theirs may.
+        database.as_admin(
+            "update shop.products p set final_sale = false from shop.conversations c"
+            " where c.id = %s and p.workspace_id = c.workspace_id",
+            other,
+        )
+        await visitor.say(dana, "Refund the walking foot, please")
+        await visitor.say(other, "Refund both, please")
+        assert [r["ref"] for r in (await visitor.desk())["requests"]] == [5001, 5002, 5003]
+        for ref in (5001, 5003):
+            await visitor.post(f"desk/requests/{ref}", decision="approve", by="Rosa")
+        await visitor.settle()
+        await visitor.say(other, "Any news?")
+    [call] = model.messages()[-2]["content"]
+    assert call["input"] == {"order_number": 1040}
+
+
 async def test_the_history_only_grows_and_comes_back_byte_for_byte(shop: Open) -> None:
     looked = calls(("find_order", {"order_number": 1042}))
     model = Scripted(looked, says("Entregue ✂️ em 29/12."), says("Sim."))

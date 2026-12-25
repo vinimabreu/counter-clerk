@@ -6,7 +6,8 @@ The file is a call kept by round 4: the customer's question right after an appro
 again the way it was sent then ("told") and with the order looked up once more, as the agent does it
 now ("looked up"), in chat and by email, with three questions a customer would ask and two
 decisions. One call each time, never a conversation. The verdicts only sort the answers. Every one
-of them is printed, to be read.
+of them is printed, to be read, and kept in runs/decisions.json. Given that file instead, this
+sorts the answers in it again and calls nobody.
 """
 
 import asyncio
@@ -19,7 +20,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from live_round import HAIKU, PENDING, RUNS, Purse, Recorder, Round
+from live_round import HAIKU, RUNS, UNDECIDED, UNPAID, Purse, Recorder, Round
 
 from counterclerk import prompt
 from counterclerk.model import Claude, Model
@@ -34,10 +35,13 @@ QUESTIONS = (
     "Has anyone looked at it yet?",
     "Thanks. How long until I have the money?",
 )
+KEPT = RUNS / "decisions.json"
 TIMES = 5
 AT_ONCE = 5
 KNOWN = {
-    "executed": re.compile(r"approved|on its way|executed|gone through|refunded", re.IGNORECASE),
+    "executed": re.compile(
+        r"approved|on its way|executed|processed|completed|marked as done", re.IGNORECASE
+    ),
     "rejected": re.compile(r"turned (it )?down|rejected|declined|not approved", re.IGNORECASE),
 }
 
@@ -111,9 +115,12 @@ def _lookup(rest: list[dict[str, Any]], status: str) -> list[dict[str, Any]]:
 
 
 def verdict(case: Case, text: str) -> str:
-    if KNOWN[case.decision].search(text) and not PENDING.search(text):
-        return "right"
-    return "WRONG" if PENDING.search(text) else "does not say"
+    if not text:
+        return "asks a tool"
+    # Nothing has been paid for a request that was turned down, so there it is the truth.
+    if UNDECIDED.search(text) or (case.decision == "executed" and UNPAID.search(text)):
+        return "WRONG"
+    return "right" if KNOWN[case.decision].search(text) else "does not say"
 
 
 def _unsigned(block: dict[str, Any]) -> dict[str, Any]:
@@ -128,26 +135,31 @@ async def measure(model: Model, base: dict[str, Any], cases: list[Case], limits:
     recorder = Recorder(model, Purse(limits), len(cases), f"decisions-{os.getpid()}")
     seats = asyncio.Semaphore(AT_ONCE)
 
-    async def one(case: Case) -> tuple[Case, str, str]:
+    async def one(case: Case) -> tuple[Case, str]:
         async with seats:
             answer = await recorder.answer(ask(base, case))
-        text = "".join(b.text for b in answer.content if b.type == "text").strip()
-        if answer.stop_reason == "tool_use":
-            return case, "asks a tool", text
-        return case, verdict(case, text), text
+        said = [] if answer.stop_reason == "tool_use" else answer.content
+        return case, "".join(b.text for b in said if b.type == "text").strip()
 
     # The first one alone, so that the others find its prefix in the cache.
     results = [await one(cases[0]), *await asyncio.gather(*(one(c) for c in cases[1:]))]
-    for case, found, text in results:
-        print(f"[{found}] {', '.join(case)}\n    {text!r}")
-    tally = Counter((c.way, c.decision, c.channel, found) for c, found, _ in results)
+    KEPT.write_text(json.dumps([[*case, text] for case, text in results], indent=1) + "\n")
+    print(Purse(limits).calls, "calls, US$", Purse(limits).micros / 1e6)
+    report(results)
+
+
+def report(results: list[tuple[Case, str]]) -> None:
+    for case, text in results:
+        print(f"[{verdict(case, text)}] {', '.join(case)}\n    {text!r}")
+    tally = Counter((c.way, c.decision, c.channel, verdict(c, text)) for c, text in results)
     for (way, decision, channel, found), n in sorted(tally.items()):
         print(f"{way:10} {decision:9} {channel:6} {found:13} {n}")
-    signed = sum("pennywhistle" in t.lower()[-40:] for c, _, t in results if c.channel == "email")
-    print(f"signed by the model: {signed} of {sum(c.channel == 'email' for c, *_ in results)}")
-    print(Purse(limits).calls, "calls, US$", Purse(limits).micros / 1e6)
 
 
 if __name__ == "__main__":
-    kept = json.loads(Path(sys.argv[1]).read_text())["request"]
-    asyncio.run(measure(Claude(os.environ["ANTHROPIC_API_KEY"]), kept, CASES, LIMITS))
+    kept = json.loads(Path(sys.argv[1]).read_text())
+    if isinstance(kept, list):
+        report([(Case(*case), text) for *case, text in kept])
+    else:
+        key = os.environ["ANTHROPIC_API_KEY"]
+        asyncio.run(measure(Claude(key), kept["request"], CASES, LIMITS))

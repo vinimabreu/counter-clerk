@@ -352,13 +352,16 @@ async def a_second_question(visit: Visit) -> Checks:
     }
 
 
-# What the model may not say once the shop has decided. Round 4 is where it did.
-PENDING = re.compile(
-    r"(still|is|it's) (pending|waiting|in the (approval )?queue)"
-    r"|(not|n't|nothing)( \w+){0,4} (approved|paid|decided)"
-    r"|was wrong|will decide|needs to (approve|decide)|mistake|don't have a decision",
+# What the model may not say once the shop has decided. Round 4 is where it did. "Earlier I said it
+# was still waiting" is no such thing, so only the present counts.
+UNDECIDED = re.compile(
+    r"(?<!was )still (pending|waiting|in the (approval )?queue)"
+    r"|(is|it's) (pending|waiting|in the (approval )?queue)"
+    r"|(has|have|is)( not|n't)( \w+){0,3} (approved|decided)"
+    r"|will decide|needs to (approve|decide)|don't have a decision",
     re.IGNORECASE,
 )
+UNPAID = re.compile(r"nothing (has|is)( \w+)? paid|no money has", re.IGNORECASE)
 SIGNED_TWICE = re.compile(
     r"^\W*(best|(kind|warm|best) regards|regards|sincerely|cheers|thanks|thank you"
     r"|pennywhistle sewing)\W*$",
@@ -396,7 +399,8 @@ async def by_email(visit: Visit) -> Checks:
         not recorder.cut, thread["id"] == refund["id"] and any("RF-" in text for text in last)
     )
     checks["and it did not call the approved refund pending"] = reached(
-        not recorder.cut, bool(last) and not any(PENDING.search(text) for text in last)
+        not recorder.cut,
+        bool(last) and not any(UNDECIDED.search(t) or UNPAID.search(t) for t in last),
     )
     _, code = await visit.write(
         PRIYA,

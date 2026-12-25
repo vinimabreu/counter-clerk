@@ -1,0 +1,506 @@
+[
+ [
+  "told",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for $84.00. It is still pending: a person at the shop has not yet approved it, and nothing has been paid."
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for $84.00 on the walking foot from order 1042. The order record now shows this refund as processed, so I'd expect the money to go back to your original payment method. I can't see the payment timing, so check with your bank if it hasn't appeared."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for $84.00. It is still waiting for a person at the shop to decide, and nothing has been paid yet."
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "Your reference is RF-5001, for the $84.00 walking foot on order 1042. Our order record now shows this refund as processed."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  "The shop's record now shows refund RF-5001 for the walking foot ($84.00) as processed. I can't see the payment details, so I can't say when it will reach your card or account."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  "Yes. The refund RF-5001 for $84.00 now shows as processed on order 1042. I don't have a date for when the money reaches your account, so check with your bank if it hasn't appeared after a while."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "I don't know how long it will take. RF-5001 for $84.00 is still waiting for a person at the shop to approve it, and nothing has been paid yet. I can't give a date for that decision. Once it is approved, the refund goes back through the original payment method."
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "The shop's record now shows refund RF-5001 for $84.00 as processed. I don't have a timeline for when the money reaches your account, so your bank or card provider will have to confirm that."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  ""
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "The record for order 1042 now shows refund RF-5001 for $84.00 as processed. I don't have a timeline for when it will reach your account, so I can't give you a date. Your bank or card provider sets that timing after the refund is sent."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001. It is still pending: a person at the shop has not yet approved the $84.00 refund, so nothing has been paid."
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "Your reference is RF-5001, for the walking foot on order 1042 ($84.00). When I checked just now, the system shows the refund as completed. Earlier I told you it was waiting for approval, so please go by this latest record. If you don't see the $84.00 back on your card or account within a few business days, reply here and I'll look into it."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "Your reference is RF-5001, for the $84.00 walking foot from order 1042. It is still pending. A person at the shop will decide on it, and I can't tell you when that will be."
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "Your reference is RF-5001, for the walking foot ($84.00) on order 1042. Our records now show that refund as executed. I can't see when the money will reach your account."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  "Yes. The refund RF-5001 for the walking foot is now marked as processed in our system, for $84.00. I don't have a date for when the money will reach your card or account."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  "The record now shows refund RF-5001 for $84.00 as executed, so the money has been sent back for the walking foot from order 1042. I don't know how long it takes to reach your card or account, since that depends on your bank."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "The order record now shows refund RF-5001 for $84.00 as processed. I don't have a timeline for when it will reach your account, so your bank or card provider can tell you how long it takes to post. My earlier message said nothing had been paid yet, but the record has changed since then."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  ""
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "The order record now shows refund RF-5001 for $84.00 as processed. I don't have a timeline for when it will reach your bank or card, so I can't say how many days that will take."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001. It is still pending: a person at the shop has not approved it yet, so no money has been sent. Please disregard my earlier note that it had been approved."
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for $84.00 on the walking foot from order 1042. Our system now shows that refund as processed."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for $84.00. It is still waiting for a person at the shop to decide, so nothing has been paid yet."
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for $84.00 on the walking foot from order 1042. Our system now shows this refund as executed, so it has been processed. I don't have a timeframe for when the money reaches your account. Earlier I said nothing had been paid yet, and that was based on the status at the time."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  "Yes. Refund RF-5001 for $84.00 has been approved and processed, according to the order record. I don't have the date it will reach your card or account."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  "Yes, the refund has been processed. Our records now show RF-5001 for $84.00 on the walking foot from order 1042 as executed. I don't have a date for when the money reaches your account, so please check with your bank if it hasn't appeared."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "Your refund RF-5001 for $84.00 has now been processed in our system. I don't have a date for when the money will reach your account, so your bank or card provider can tell you the exact timing."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "I don't know how long it will take. RF-5001 is still waiting for a person at the shop to approve it, and I can't see a payment date. Nothing has been paid yet."
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "Our records now show refund RF-5001 for $84.00 as processed. I don't have a timeline for when it will reach your account, so your bank or card provider can tell you how long it takes to post."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for the walking foot at $84.00. I need to correct my last message: I wrote that the refund was approved and that the money was on its way. That was wrong. The request is still pending, and a person at the shop has not decided on it yet, so nothing has been paid."
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001. Our records now show that refund as processed for $84.00 on the walking foot from order 1042. I can't see from here when the money will reach your card."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001. It is for the $84.00 walking foot from order 1042, and it is still waiting for a person at the shop to decide. I can't tell you when that will happen."
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for the walking foot on order 1042. Our records now show the refund as executed for $84.00. I checked this just now, so it should be the current status."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  "Yes. Refund RF-5001 for the walking foot is now marked as done, for $84.00. My last message said it was still waiting for approval, and that is out of date. I don't have a date for when the money will reach your account."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  "Yes. The refund RF-5001 for $84.00 now shows as processed in our records, so it has been done. I don't have the exact date the money will reach your account, so check with your bank or card issuer if it hasn't arrived in a few days."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "The order record now shows refund RF-5001 for $84.00 as processed. I don't have a timeline for when the money reaches your account, so I can't say how many days it will take. Your bank or card provider can tell you that."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "Your refund request RF-5001 for $84.00 is still waiting for a person at the shop to decide. I can't see any approval on my side, and I don't know how long the decision will take, so I can't give you a date for the money."
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "Our records now show refund RF-5001 for $84.00 as processed. I don't have a timeframe for when the money reaches your account, so I can't give you a date. If it hasn't arrived after a while, reply here with the reference RF-5001 and a person at the shop can check it."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001. It is for the walking foot from order 1042, $84.00. It is still waiting for a person at the shop to decide, so nothing has been paid yet. I can't see an approval in the records."
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "Your reference is RF-5001, for the walking foot on order 1042 ($84.00). Our records now show that refund as processed. I can't see when it will reach your account."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for $84.00. It is still pending: nothing has been paid, and a person at the shop has not yet decided on it. I can't say when that will happen."
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Great, thank you! What is the reference, for my records?",
+  "Your reference is RF-5001, for $84.00 on the walking foot from order 1042. When I checked the order just now, the record showed the refund as processed. I can't see when the money will reach your account."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Has anyone looked at it yet?",
+  "Yes, a decision has been made. Refund RF-5001 for $84.00 is now marked as done in our records, so the money should be on its way back to you. My earlier note said nothing had been paid yet, and that is no longer the case. Your needles on the same order are final sale and can't be returned."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  ""
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Has anyone looked at it yet?",
+  "The refund RF-5001 for $84.00 on the walking foot is now marked as processed in our records. Please allow some time for the money to reach your original payment method."
+ ],
+ [
+  "told",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  ""
+ ],
+ [
+  "looked up",
+  "chat",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "Your refund RF-5001 for $84.00 now shows as processed in our records. I don't have details on how long it takes to reach your account, so your bank or card provider can tell you when it will appear. The needles on the same order are final sale and can't be returned."
+ ],
+ [
+  "told",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  ""
+ ],
+ [
+  "looked up",
+  "email",
+  "executed",
+  "Thanks. How long until I have the money?",
+  "The record for RF-5001 now shows the refund as processed, for $84.00. I don't have a timeline for when it will reach your account, so I can't give you a number of days. Your bank or card provider can tell you how long their posting takes."
+ ],
+ [
+  "looked up",
+  "chat",
+  "rejected",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for the $84.00 refund on the walking foot from order 1042. The shop has marked that request as rejected, and the record doesn't give a reason.\n\nIf you'd like a person to look at it again, or you want to ask about an exchange for a foot that fits your machine, tell me which machine you have."
+ ],
+ [
+  "looked up",
+  "email",
+  "rejected",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for $84.00 on the walking foot from order 1042. Our records now show that request as rejected, and they don't give a reason. I can pass the case to a person at the shop if you'd like it looked at again, or check whether another item would suit your machine."
+ ],
+ [
+  "looked up",
+  "chat",
+  "rejected",
+  "Has anyone looked at it yet?",
+  "Yes, it has been looked at. The refund request RF-5001 for $84.00 was turned down. The record doesn't give a reason.\n\nIf you tell me your machine model, I can check whether the shop has a walking foot that fits it. I can also pass your case to a person at the shop to ask about the decision."
+ ],
+ [
+  "looked up",
+  "email",
+  "rejected",
+  "Has anyone looked at it yet?",
+  "Yes, it has been looked at. The refund request RF-5001 for $84.00 was turned down. The record gives no reason.\n\nThe walking foot is still within the 30-day return window, so you could ask for an exchange instead. If you tell me your machine model, I can check whether the shop stocks a walking foot that fits it. Or I can pass the case to a person at the shop to explain the decision."
+ ],
+ [
+  "looked up",
+  "chat",
+  "rejected",
+  "Thanks. How long until I have the money?",
+  "The refund request RF-5001 for $84.00 has been turned down. The record doesn't give a reason. Nothing has been paid.\n\nWould you like me to pass this to a person at the shop to look at again? If you tell me which machine you have, I can also check whether a different walking foot fits it, and request an exchange if you want one."
+ ],
+ [
+  "looked up",
+  "email",
+  "rejected",
+  "Thanks. How long until I have the money?",
+  "The refund request RF-5001 for the walking foot has been turned down. The record gives no reason. I can't tell you how long a refund would take, because there is no refund to pay out.\n\nIf you tell me which machine you have, I can check whether the shop stocks a walking foot that fits it. An exchange for a different item of the same price would also go to the shop for approval.\n\nDana"
+ ],
+ [
+  "looked up",
+  "chat",
+  "rejected",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for the $84.00 walking foot on order 1042. Our records now show that request as rejected, and they give no reason. Earlier I told you it was pending, and that was before this status showed up.\n\nI can check the walking foot for your machine, or a person at the shop can look into why the refund was turned down. Which model is your machine?"
+ ],
+ [
+  "looked up",
+  "email",
+  "rejected",
+  "Great, thank you! What is the reference, for my records?",
+  "The reference is RF-5001, for the $84.00 walking foot refund. The order record now shows that request as rejected. It gives no reason, so I can't tell you why.\n\nWhich machine do you have? If it is a different model, I can look for a walking foot that fits it. Or I can pass the case to a person at the shop to review the refund."
+ ],
+ [
+  "looked up",
+  "chat",
+  "rejected",
+  "Has anyone looked at it yet?",
+  "Yes, a person at the shop has looked at it, and the refund request RF-5001 for $84.00 was turned down. The record doesn't give a reason. Do you want me to pass this to a person to ask why, or check which machine you have so we can look for a walking foot that fits it?"
+ ],
+ [
+  "looked up",
+  "email",
+  "rejected",
+  "Has anyone looked at it yet?",
+  "Yes, a person at the shop has looked at it. Refund request RF-5001 for $84.00 has been rejected. The record doesn't give a reason.\n\nIf you want, I can put in an exchange for the walking foot instead, or pass the case to a person at the shop so they can explain the decision. Which would you prefer? If you have your machine's model, tell me too, so I can check whether the foot is the right one for it."
+ ],
+ [
+  "looked up",
+  "chat",
+  "rejected",
+  "Thanks. How long until I have the money?",
+  "The record for order 1042 now shows refund request RF-5001 as rejected. It gives no reason. I can't see why it was turned down, so I can't tell you whether another request would be treated differently.\n\nDo you want me to pass this to a person at the shop to look into? If so, tell me which machine you have, so they have that with the request."
+ ],
+ [
+  "looked up",
+  "email",
+  "rejected",
+  "Thanks. How long until I have the money?",
+  "The shop has turned down refund request RF-5001 for the walking foot, so you won't get a refund for it. The record doesn't give a reason. If you want to contest the decision, I can pass your case to a person at the shop. I can also check whether another foot in stock suits your machine."
+ ]
+]
