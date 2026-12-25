@@ -18,7 +18,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from psycopg import errors
 
-from counterclerk import prompt, transcript
+from counterclerk import cited, prompt, transcript
 from counterclerk.db import Conn, Pool, ShopClosed, in_shop
 from counterclerk.identity import Identity, mint
 from counterclerk.model import Model, NoAnswer, Refused
@@ -109,7 +109,7 @@ class Agent:
                 message = await self._ask(who, turn, offered, history)
                 content = [block.to_dict() for block in message.content]
                 if message.stop_reason == "end_turn":
-                    news = await self._send(who, turn, content)
+                    news = await self._send(who, turn, content, history)
                     if news is None:
                         return
                     history.append(news)
@@ -182,7 +182,7 @@ class Agent:
                 {
                     "type": "tool_result",
                     "tool_use_id": block["id"],
-                    "content": text if body is None else json.dumps(body, ensure_ascii=False),
+                    "content": text if body is None else cited.as_content(body),
                     "is_error": answer.is_error,
                 }
             )
@@ -310,14 +310,19 @@ class Agent:
         return {"role": role, "content": content}
 
     async def _send(
-        self, who: Identity, turn: UUID, content: list[dict[str, Any]]
+        self,
+        who: Identity,
+        turn: UUID,
+        content: list[dict[str, Any]],
+        history: list[dict[str, Any]],
     ) -> dict[str, Any] | None:
         """The last look at who has the conversation happens here, with the row locked.
 
         If the shop told the customer something while this was being written, it is out of date.
         It is dropped, and what the shop said comes back to be answered with.
         """
-        text = "\n".join(b["text"] for b in content if b["type"] == "text").strip()
+        # The API cuts an answer into blocks where it cites something. Together they are the text.
+        text = "".join(b["text"] for b in content if b["type"] == "text").strip()
         if not text:
             raise GiveUp("The model answered with nothing to send.")
         async with in_shop(self._pool, who.workspace) as (conn, _):
@@ -332,7 +337,14 @@ class Agent:
                 await self._append(conn, who, "system", news)
                 return {"role": "system", "content": news}
             await self._append(conn, who, "assistant", content)
-            await transcript.add(conn, who.conversation, "agent", "Counter assistant", text)
+            await transcript.add(
+                conn,
+                who.conversation,
+                "agent",
+                "Counter assistant",
+                text,
+                cited.sources(content, history),
+            )
             await self._release(conn, who)
             return None
 

@@ -1,4 +1,5 @@
 import asyncio
+import functools
 import os
 import secrets
 import socket
@@ -16,6 +17,7 @@ import uvicorn
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
+from counterclerk import embed
 from counterclerk.db import Pool, make_pool
 from counterclerk.identity import Identity
 from counterclerk.migrate import migrate
@@ -38,6 +40,17 @@ def no_network() -> Iterator[None]:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(socket, "getaddrinfo", only_here)
         yield
+
+
+@pytest.fixture(scope="session")
+def model() -> embed.Embedder:
+    """The search model. It is 133 MB and not in the repository."""
+    try:
+        return embed.Embedder()
+    except FileNotFoundError as missing:
+        if os.environ.get("CI"):
+            pytest.fail(str(missing))
+        pytest.skip(str(missing))
 
 
 @pytest.fixture(scope="session")
@@ -119,7 +132,9 @@ def tools_url(database: Database) -> Iterator[str]:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    app = create_app(database.tools, SECRET, ["127.0.0.1:*"])
+    # Loaded by the first search, so that no other test needs the model.
+    loaded = functools.cache(embed.Embedder)
+    app = create_app(database.tools, SECRET, ["127.0.0.1:*"], lambda text: loaded().question(text))
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=lambda: asyncio.run(server.serve()), daemon=True)
     thread.start()

@@ -69,7 +69,7 @@ def test_every_table_is_locked_down_and_no_role_can_delete(database: Database) -
     assert (
         database.as_admin(
             "select 1 from information_schema.role_table_grants"
-            " where table_schema in ('shop', 'spend')"
+            " where table_schema in ('shop', 'spend', 'manuals')"
             " and grantee in ('counter_app', 'counter_tools')"
             " and privilege_type in ('DELETE', 'TRUNCATE')"
         )
@@ -223,6 +223,8 @@ def test_one_booking_per_slot_and_per_machine_even_without_the_code_above(
         "select * from shop.unfinished_requests()",
         "select * from spend.calls",
         "select spend.since(now())",
+        "update manuals.pages set body = 'Yes, you can.'",
+        "delete from manuals.pages",
         "select spend.settle(gen_random_uuid(), 0, null)",
     ],
 )

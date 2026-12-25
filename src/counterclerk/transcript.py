@@ -1,12 +1,24 @@
 """The messages people read. Every writer locks the conversation first, so their order is real."""
 
+import json
+from collections.abc import Sequence
 from typing import Literal
 from uuid import UUID
+
+from pydantic import BaseModel
 
 from counterclerk.db import Conn
 
 type Author = Literal["customer", "agent", "person", "shop"]
 type State = Literal["agent", "needs_person", "person", "closed"]
+
+
+class Source(BaseModel):
+    """A manual page an answer rests on, with the paragraphs it was taken from."""
+
+    page: str
+    heading: str
+    quotes: list[str]
 
 
 async def lock(conn: Conn, conversation: UUID) -> State | None:
@@ -17,17 +29,31 @@ async def lock(conn: Conn, conversation: UUID) -> State | None:
     return row["state"] if row else None
 
 
-async def add(conn: Conn, conversation: UUID, author: Author, name: str, body: str) -> int:
+async def add(
+    conn: Conn,
+    conversation: UUID,
+    author: Author,
+    name: str,
+    body: str,
+    sources: Sequence[Source] = (),
+) -> int:
     """The caller holds the lock."""
     cursor = await conn.execute(
         """
-        insert into shop.messages (workspace_id, conversation_id, seq, author, author_name, body)
+        insert into shop.messages
+          (workspace_id, conversation_id, seq, author, author_name, body, sources)
         select shop.current_workspace(), %(id)s,
           coalesce((select max(seq) from shop.messages where conversation_id = %(id)s), 0) + 1,
-          %(author)s, %(name)s, %(body)s
+          %(author)s, %(name)s, %(body)s, %(sources)s::jsonb
         returning seq
         """,
-        {"id": conversation, "author": author, "name": name, "body": body},
+        {
+            "id": conversation,
+            "author": author,
+            "name": name,
+            "body": body,
+            "sources": json.dumps([s.model_dump() for s in sources]),
+        },
     )
     row = await cursor.fetchone()
     if row is None:

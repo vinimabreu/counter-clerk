@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Act, Write } from "./parts";
+import { Act, Sources, Write } from "./parts";
 import { clock, day, daysBetween, decided, money, title, unbroken, words } from "./story";
 import type { Conversation, Request } from "./types";
 import type { Shop } from "./useShop";
@@ -83,7 +83,10 @@ export function Case(props: { shop: Shop; talk: Conversation; opened: boolean; b
               <p>
                 {m.name} <time>{clock(m.at)}</time>
               </p>
-              <blockquote>{unbroken(m.body)}</blockquote>
+              <div>
+                <blockquote>{unbroken(m.body)}</blockquote>
+                <Sources sources={m.sources} />
+              </div>
             </div>
           ))}
         </div>

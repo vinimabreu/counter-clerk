@@ -19,6 +19,7 @@ export interface Line {
   author: Author;
   name: string;
   body: string;
+  sources: Source[];
   at: string;
 }
 
@@ -70,6 +71,12 @@ export interface ShopOrder {
   status: string;
   items: string;
   total: string;
+}
+
+export interface Source {
+  page: string;
+  heading: string;
+  quotes: string[];
 }
 
 export type State = "agent" | "needs_person" | "person" | "closed";

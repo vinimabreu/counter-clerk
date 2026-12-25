@@ -11,12 +11,13 @@ import httpx2
 import pytest
 from anthropic.types import Message
 from conftest import DANA, ELENA, PRIYA, SECRET, Database
-from fakes import REFUND, Scripted, Visitor, calls, says
+from fakes import REFUND, Scripted, Visitor, calls, cites, says
 from mcp import Client
 
 from counterclerk import agent as agent_module
 from counterclerk.api import Settings, create_app
 from counterclerk.desk import PaymentRefused, Payments
+from counterclerk.embed import Embedder
 from counterclerk.identity import Identity, mint
 from counterclerk.model import NoAnswer, Refused
 
@@ -725,3 +726,49 @@ async def test_the_shop_lists_who_a_visitor_can_be(shop: Open) -> None:
         }
         assert await visitor.post("conversations", customer_id=99) == 404
         assert isinstance(visitor.http, httpx2.AsyncClient)
+
+
+@pytest.mark.usefixtures("model")
+async def test_an_answer_from_the_manual_shows_its_page(shop: Open, model: Embedder) -> None:
+    codes, hook = "Wrenfield 450 manual, page 14", "Wrenfield 450 manual, page 16"
+    script = Scripted(
+        calls(("search_manuals", {"machine": "Wrenfield 450", "question": "it says E6"})),
+        cites(
+            ("Thread is caught in the hook", codes, 5, 6),
+            ". ",
+            ("Take the cover off and brush it out", hook, 0, 2),
+            (", then switch it on.", codes, 5, 6),
+        ),
+        calls(("search_manuals", {"machine": "Wrenfield 90", "question": "how do I oil it"})),
+        says("We have no manual for that one."),
+    )
+    async with shop(script) as visitor:
+        talk = await visitor.start(PRIYA)
+        await visitor.say(talk, "My 450 says E6")
+        await visitor.say(talk, "And how do I oil a Wrenfield 90?")
+        seen = await visitor.read(talk)
+    answers = [m for m in seen["messages"] if m["author"] == "agent"]
+    assert answers[0]["body"] == (
+        "Thread is caught in the hook. Take the cover off and brush it out, then switch it on."
+    )
+    first, second = answers[0]["sources"]
+    assert (first["page"], first["heading"]) == (codes, "Messages on the screen")
+    [quote] = first["quotes"]
+    assert quote.startswith("E6: thread is caught in the hook.")
+    assert (second["page"], len(second["quotes"])) == (hook, 2)
+    assert answers[1]["sources"] == []
+    assert [(s["tool"], s["code"]) for s in seen["steps"]] == [
+        ("search_manuals", "found"),
+        ("search_manuals", "no_manual"),
+    ]
+    assert seen["steps"][0]["message"].startswith(codes)
+
+    # The API takes nothing next to a search result, and wants earlier turns back as they were.
+    [result] = script.messages(1)[-1]["content"]
+    assert {(b["type"], b["citations"]["enabled"]) for b in result["content"]} == {
+        ("search_result", True)
+    }
+    assert result["content"][0]["source"] == codes
+    assert script.messages(2)[4]["content"][0]["citations"][0]["source"] == codes
+    [refused] = script.messages(3)[-1]["content"]
+    assert json.loads(refused["content"])["code"] == "no_manual"

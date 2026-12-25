@@ -21,6 +21,7 @@ pytestmark = pytest.mark.anyio
 TOOLS = {
     "find_order": {"order_number"},
     "check_stock": {"query"},
+    "search_manuals": {"machine", "question"},
     "list_service_slots": {"from_day"},
     "book_service": {"slot_id", "machine", "problem"},
     "request_refund": {"order_number", "sku", "reason"},
@@ -28,7 +29,7 @@ TOOLS = {
     "open_sale": {"intended_use", "budget_usd", "sku"},
     "hand_to_person": {"summary"},
 }
-READ_ONLY = {"find_order", "check_stock", "list_service_slots"}
+READ_ONLY = {"find_order", "check_stock", "search_manuals", "list_service_slots"}
 APPROVAL = {"request_refund", "request_exchange"}
 
 

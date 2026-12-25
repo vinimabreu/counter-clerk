@@ -23,7 +23,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 
-from counterclerk import shop
+from counterclerk import manuals, shop
 from counterclerk.db import Pool, ShopClosed, make_pool
 from counterclerk.identity import Identity, check_secret, verify
 
@@ -79,7 +79,7 @@ async def _answer[T](call: Awaitable[T]) -> T:
         raise ToolError("This copy of the shop has closed. Nothing was changed.") from None
 
 
-def build_tools(pool: Pool, secret: str) -> MCPServer:
+def build_tools(pool: Pool, secret: str, embed: manuals.Embed) -> MCPServer:
     server = MCPServer(
         "counter-clerk",
         instructions="Tools for the counter of Pennywhistle Sewing, a fictional shop.",
@@ -104,6 +104,24 @@ def build_tools(pool: Pool, secret: str) -> MCPServer:
         """Find machines, accessories and parts by name or code, with price and how many are on the
         shelf."""
         return await _answer(shop.check_stock(pool, _who(), query))
+
+    @server.tool(annotations=READS)
+    async def search_manuals(
+        machine: Annotated[
+            manuals.Machine, Field(description="The customer's own machine, not a similar one.")
+        ],
+        question: Annotated[
+            str,
+            Field(
+                min_length=3,
+                max_length=300,
+                description="What they want to know, in a sentence, with any code on the screen.",
+            ),
+        ],
+    ) -> manuals.ManualOutcome:
+        """Look in one machine's manual: how to use, thread, clean or adjust it, and what a fault
+        or a code on its screen means. Returns the closest pages, which may not have the answer."""
+        return await _answer(manuals.search(pool, _who(), embed, machine, question))
 
     @server.tool(annotations=READS)
     async def list_service_slots(
@@ -189,9 +207,11 @@ def build_tools(pool: Pool, secret: str) -> MCPServer:
     return server
 
 
-def create_app(database_url: str, secret: str, allowed_hosts: list[str]) -> Starlette:
+def create_app(
+    database_url: str, secret: str, allowed_hosts: list[str], embed: manuals.Embed
+) -> Starlette:
     pool = make_pool(database_url)
-    mcp_app = build_tools(pool, secret).streamable_http_app(
+    mcp_app = build_tools(pool, secret, embed).streamable_http_app(
         stateless_http=True,
         json_response=True,
         max_request_body_size=64 * 1024,
@@ -212,6 +232,11 @@ def create_app(database_url: str, secret: str, allowed_hosts: list[str]) -> Star
 
 
 def from_env() -> Starlette:
+    # Imported here, so that only the server that searches needs the model and its runtime.
+    from counterclerk.embed import Embedder
+
     env = os.environ
     hosts = env.get("TOOLS_ALLOWED_HOSTS", "127.0.0.1:*,localhost:*").split(",")
-    return create_app(env["TOOLS_DATABASE_URL"], env["TOOLS_TOKEN_SECRET"], hosts)
+    return create_app(
+        env["TOOLS_DATABASE_URL"], env["TOOLS_TOKEN_SECRET"], hosts, Embedder().question
+    )

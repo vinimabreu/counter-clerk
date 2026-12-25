@@ -34,6 +34,27 @@ def says(text: str) -> Message:
     return message([{"type": "text", "text": text, "citations": None}], "end_turn")
 
 
+def cites(*parts: str | tuple[str, str, int, int]) -> Message:
+    """An answer cut into blocks: plain text, or text with the page and paragraphs it rests on."""
+    content = []
+    for part in parts:
+        text, *cited = (part,) if isinstance(part, str) else part
+        mark = None
+        if cited:
+            source, start, end = cited
+            mark = {
+                "type": "search_result_location",
+                "source": source,
+                "title": "",
+                "cited_text": "",
+                "search_result_index": 0,
+                "start_block_index": start,
+                "end_block_index": end,
+            }
+        content.append({"type": "text", "text": text, "citations": [mark] if mark else None})
+    return message(content, "end_turn")
+
+
 _ids = iter(range(1, 1_000_000))
 
 

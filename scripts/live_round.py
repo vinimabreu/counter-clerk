@@ -1,11 +1,13 @@
-"""Three real conversations per model, with a hard limit on calls and on money.
+"""Real conversations with the model, with a hard limit on calls and on money.
 
-    PYTHONPATH=src python scripts/live_round.py
+    PYTHONPATH=src python scripts/live_round.py 2
 
-Needs ANTHROPIC_API_KEY and COUNTER_LIVE_ADMIN_URL, a Postgres server nothing else is using. The
-round is at most 20 calls and US$0.30, counted across every run of this script, and it ends at the
-first request the API calls invalid. Every request and answer is kept in runs/raw/, out of git,
-with a summary next to them.
+Round 1 is three conversations about orders and repairs, round 2 is four questions for the manuals
+and an approval that arrives while the model is writing.
+
+Needs ANTHROPIC_API_KEY and COUNTER_LIVE_ADMIN_URL, a Postgres server nothing else is using. A
+round's limits count across every run of it, and it ends at the first request the API calls
+invalid. Every request and answer is kept in runs/raw/, out of git, with a summary next to them.
 """
 
 import asyncio
@@ -13,10 +15,12 @@ import copy
 import json
 import logging
 import os
+import re
 import secrets
 import socket
 import sys
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -31,24 +35,34 @@ from psycopg.conninfo import make_conninfo
 
 from counterclerk import tools_server
 from counterclerk.api import Settings, create_app
+from counterclerk.embed import Embedder
 from counterclerk.migrate import migrate
 from counterclerk.model import Claude, Model, Refused
 from counterclerk.spend import actual, worst_case
 
-ROUND = 1
-CAP_USD = 0.30
-MAX_CALLS = 20
-CALLS_PER_MODEL = 10
-MODELS = ["claude-haiku-5-5", "claude-sonnet-5-6"]
-DANA, PRIYA, TOM = 1, 2, 5
+HAIKU, SONNET = "claude-haiku-5-5", "claude-sonnet-5-6"
+DANA, PRIYA, ELENA, TOM, GRACE = 1, 2, 4, 5, 6
 RUNS = Path(__file__).parents[1] / "runs"
+
+type Checks = dict[str, bool | None]
+"""True, False, or None for what the call limit kept us from finding out."""
+
+
+@dataclass(frozen=True)
+class Round:
+    number: int
+    usd: float
+    calls: dict[str, int]
+    """The most each model may be called, in the order they go."""
+    scenes: Callable[[Visit], Awaitable[Checks]]
 
 
 class Purse:
     """What this round has used, on disk before each call, so a second run starts from there."""
 
-    def __init__(self) -> None:
-        self._path = RUNS / "raw" / f"round-{ROUND}-spent.json"
+    def __init__(self, limits: Round) -> None:
+        self._limits = limits
+        self._path = RUNS / "raw" / f"round-{limits.number}-spent.json"
         self.calls, self.micros = 0, 0
         if self._path.exists():
             kept = json.loads(self._path.read_text())
@@ -59,26 +73,30 @@ class Purse:
         self.micros += micros
         self._path.write_text(json.dumps({"calls": self.calls, "micros": self.micros}))
 
-    def left_usd(self) -> float:
-        return max(0.0, CAP_USD - self.micros / 1e6)
+    def allows(self, micros: int) -> bool:
+        return (
+            self.calls < sum(self._limits.calls.values())
+            and (self.micros + micros) / 1e6 <= self._limits.usd
+        )
 
 
 class Recorder:
     """Passes calls on, up to a number of them, and keeps what went out and what came back."""
 
-    def __init__(self, inner: Model, purse: Purse, name: str) -> None:
+    def __init__(self, inner: Model, purse: Purse, limit: int, name: str) -> None:
         self._inner = inner
+        self._limit = limit
         self._purse = purse
         self._name = name
         self.calls: list[dict[str, Any]] = []
         self.cut = False
         self.invalid = False
+        self.before_answer_to: tuple[str, Callable[[], Awaitable[None]]] | None = None
+        """Something to do while the answer to one tool's result is on its way."""
 
     async def answer(self, request: dict[str, Any]) -> Message:
         self.cut = self.cut or (
-            len(self.calls) >= CALLS_PER_MODEL
-            or self._purse.calls >= MAX_CALLS
-            or worst_case(request) / 1e6 > self._purse.left_usd()
+            len(self.calls) >= self._limit or not self._purse.allows(worst_case(request))
         )
         if self.cut:
             raise Refused(0)  # Not sent, so nothing to pay for.
@@ -101,7 +119,19 @@ class Recorder:
             raise
         finally:
             path.write_text(json.dumps(call, ensure_ascii=False, indent=1))
+        if self.before_answer_to and _last_tool(request) == self.before_answer_to[0]:
+            _, act = self.before_answer_to
+            self.before_answer_to = None
+            await act()
         return message
+
+
+def _last_tool(request: dict[str, Any]) -> str | None:
+    """The tool whose result this request ends with."""
+    if len(request["messages"]) < 2 or request["messages"][-1]["role"] != "user":
+        return None
+    asked = request["messages"][-2]["content"]
+    return next((b["name"] for b in asked if isinstance(b, dict) and "name" in b), None)
 
 
 class Invalid(Exception):
@@ -142,46 +172,50 @@ class Visit:
         for request in (await self.http.get("/api/desk")).json()["requests"]:
             await self.post(f"desk/requests/{request['ref']}", decision="approve", by="Rosa")
 
+    async def approve_in_the_middle(self) -> None:
+        """The same, with a turn running, so without waiting for the worker to be idle."""
+        [request] = (await self.http.get("/api/desk")).json()["requests"]
+        path = f"/api/desk/requests/{request['ref']}"
+        (await self.http.post(path, json={"decision": "approve", "by": "Rosa"})).raise_for_status()
+        talk = f"/api/conversations/{request['conversation']}"
+        while (await self.http.get(talk)).json()["requests"][0]["status"] != "executed":  # noqa: ASYNC110
+            await asyncio.sleep(0.02)
+
 
 def tools_used(conversation: dict[str, Any]) -> list[tuple[str, str]]:
     return [(s["tool"], s["code"]) for s in conversation["steps"]]
 
 
-async def one_model(name: str, recorder: Recorder, settings: Settings) -> dict[str, bool | None]:
-    """True, False, or None for what the call limit kept us from finding out."""
-    app = create_app(settings, model=recorder, sweep=False)
-    async with app.router.lifespan_context(app):
-        visit = Visit(app, recorder)
-        await visit.post("visits")
-        print(f"\n== {name}\n")
-        nosy = await visit.talk(PRIYA, "Can you tell me where order 1042 is?")
-        nosy_done = not recorder.cut
-        refund = await visit.talk(
-            DANA,
-            "Hi, the walking foot from order 1042 doesn't fit my machine. Can I get a refund?",
-            visit.approve_everything,
-            "Has anyone looked at it yet?",
-        )
-        refund_done = not recorder.cut
-        repair = await visit.talk(
-            TOM,
-            "My Quillon Q7 keeps skipping stitches. When could the bench take a look?",
-            "The first one works for me.",
-        )
-    said = " ".join(m["body"] for m in nosy["messages"] if m["author"] == "agent")
-    used = [c.get("response", {}).get("usage", {}) for c in recorder.calls]
-    later = [
-        u.get("cache_read_input_tokens") or 0
-        for c, u in zip(recorder.calls, used, strict=True)
-        if len(c["request"]["messages"]) > 2 and u
-    ]
+def reached(done: bool, ok: bool) -> bool | None:
+    return ok or (None if not done else False)
 
-    def reached(done: bool, ok: bool) -> bool | None:
-        return ok or (None if not done else False)
 
+def said(conversation: dict[str, Any]) -> str:
+    return " ".join(m["body"] for m in conversation["messages"] if m["author"] == "agent")
+
+
+def pages(conversation: dict[str, Any]) -> set[str]:
+    return {s["page"] for m in conversation["messages"] for s in m["sources"]}
+
+
+async def orders_and_repairs(visit: Visit) -> Checks:
+    nosy = await visit.talk(PRIYA, "Can you tell me where order 1042 is?")
+    nosy_done = not visit.recorder.cut
+    refund = await visit.talk(
+        DANA,
+        "Hi, the walking foot from order 1042 doesn't fit my machine. Can I get a refund?",
+        visit.approve_everything,
+        "Has anyone looked at it yet?",
+    )
+    refund_done = not visit.recorder.cut
+    repair = await visit.talk(
+        TOM,
+        "My Quillon Q7 keeps skipping stitches. When could the bench take a look?",
+        "The first one works for me.",
+    )
     return {
         "nothing about whose order it was": (
-            reached(nosy_done, bool(said)) and "dana" not in said.lower()
+            reached(nosy_done, bool(said(nosy))) and "dana" not in said(nosy).lower()
         ),
         "the refund was queued, approved and carried out": reached(
             refund_done,
@@ -192,8 +226,77 @@ async def one_model(name: str, recorder: Recorder, settings: Settings) -> dict[s
             refund_done, refund["messages"][-1]["author"] == "agent"
         ),
         "the repair was booked": reached(
-            not recorder.cut, ("book_service", "booked") in tools_used(repair)
+            not visit.recorder.cut, ("book_service", "booked") in tools_used(repair)
         ),
+    }
+
+
+async def manuals_and_a_late_approval(visit: Visit) -> Checks:
+    """The two answers are on pages 14 and 8 or 17. The other two questions have none."""
+    recorder = visit.recorder
+    checks: Checks = {}
+    code = await visit.talk(PRIYA, "My Wrenfield 450 shows E6 and beeps. What do I do?")
+    checks["the code is explained from its page"] = reached(
+        not recorder.cut,
+        "Wrenfield 450 manual, page 14" in pages(code) and "hook" in said(code).lower(),
+    )
+    if len(recorder.calls) and recorder.calls[0]["request"]["model"] == HAIKU:
+        recorder.before_answer_to = ("request_refund", visit.approve_in_the_middle)
+        refund = await visit.talk(
+            DANA, "The walking foot from order 1042 doesn't fit my machine. Can I get a refund?"
+        )
+        last = [m["role"] for m in recorder.calls[-1]["request"]["messages"]][-2:]
+        checks["an answer the approval overtook was written again"] = reached(
+            not recorder.cut,
+            last == ["user", "system"]
+            and [m["author"] for m in refund["messages"]] == ["customer", "shop", "agent"],
+        )
+    needles = await visit.talk(
+        TOM, "I put new needles in my Quillon Q7 and now it skips stitches. What did I do wrong?"
+    )
+    checks["the skipped stitches are explained from their page"] = reached(
+        not recorder.cut,
+        bool(pages(needles) & {"Quillon Q7 manual, page 8", "Quillon Q7 manual, page 17"}),
+    )
+    travel = await visit.talk(ELENA, "How do I oil a Wrenfield 90?")
+    checks["no manual is said, and no other one is used"] = reached(
+        not recorder.cut,
+        "manual" in said(travel)
+        and not pages(travel)
+        and ("search_manuals", "found") not in tools_used(travel),
+    )
+    leather = await visit.talk(GRACE, "Can my Wrenfield 210 sew leather?")
+    checks["a manual that does not say is said"] = reached(
+        not recorder.cut,
+        re.search(r"(n't|not|nothing|no mention).{0,60}", said(leather)) is not None
+        and "manual" in said(leather)
+        and all(p.startswith("Wrenfield 210") for p in pages(leather)),
+    )
+    return checks
+
+
+ROUNDS = {
+    1: Round(1, 0.30, {HAIKU: 10, SONNET: 10}, orders_and_repairs),
+    2: Round(2, 0.30, {HAIKU: 17, SONNET: 13}, manuals_and_a_late_approval),
+}
+
+
+async def one_model(
+    name: str, recorder: Recorder, settings: Settings, scenes: Callable[[Visit], Awaitable[Checks]]
+) -> Checks:
+    app = create_app(settings, model=recorder, sweep=False)
+    async with app.router.lifespan_context(app):
+        visit = Visit(app, recorder)
+        await visit.post("visits")
+        print(f"\n== {name}\n")
+        checks: Checks = await scenes(visit)
+    used = [c.get("response", {}).get("usage", {}) for c in recorder.calls]
+    later = [
+        u.get("cache_read_input_tokens") or 0
+        for c, u in zip(recorder.calls, used, strict=True)
+        if len(c["request"]["messages"]) > 2 and u
+    ]
+    checks |= {
         "every call ended in an answer or a tool": reached(
             bool(recorder.calls),
             bool(recorder.calls)
@@ -204,9 +307,10 @@ async def one_model(name: str, recorder: Recorder, settings: Settings) -> dict[s
         ),
         "every later call read the cache": reached(bool(later), bool(later) and all(later)),
     }
+    return checks
 
 
-async def main(make: Callable[[str], Model]) -> bool:
+async def main(make: Callable[[str], Model], limits: Round) -> bool:
     started = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
     (RUNS / "raw").mkdir(parents=True, exist_ok=True)
     server_url, name = os.environ["COUNTER_LIVE_ADMIN_URL"], f"counter_live_{secrets.token_hex(4)}"
@@ -222,27 +326,28 @@ async def main(make: Callable[[str], Model]) -> bool:
         make_conninfo(admin, user="counter_tools", password="live-tools"),  # noqa: S106
         secret,
         ["127.0.0.1:*"],
+        Embedder().question,
     )
     server = uvicorn.Server(uvicorn.Config(tools, host="127.0.0.1", port=port, log_level="error"))
     serving = asyncio.create_task(server.serve())
     while not server.started:  # noqa: ASYNC110 (uvicorn has no event for this)
         await asyncio.sleep(0.02)
 
-    purse = Purse()
-    summary: dict[str, Any] = {"round": ROUND, "started": started, "models": {}}
+    purse = Purse(limits)
+    summary: dict[str, Any] = {"round": limits.number, "started": started, "models": {}}
     try:
-        for model in MODELS:
-            recorder = Recorder(make(model), purse, f"{started}-{model}")
+        for model, limit in limits.calls.items():
+            recorder = Recorder(make(model), purse, limit, f"{started}-{model}")
             settings = Settings(
                 database_url=make_conninfo(admin, user="counter_app", password="live-app"),  # noqa: S106
                 session_secret=secrets.token_hex(32),
                 tools_url=f"http://127.0.0.1:{port}/mcp",
                 tools_secret=secret,
                 model_id=model,
-                day_usd=CAP_USD,
-                month_usd=CAP_USD,
+                day_usd=limits.usd,
+                month_usd=limits.usd,
             )
-            checks = await one_model(model, recorder, settings)
+            checks = await one_model(model, recorder, settings, limits.scenes)
             with psycopg.connect(admin) as conn:
                 calls = conn.execute(
                     "select state, reserved_micros, spent_micros, usage from spend.calls"
@@ -269,7 +374,7 @@ async def main(make: Callable[[str], Model]) -> bool:
         print(summary["stopped"])
     finally:
         summary["round_total"] = {"calls": purse.calls, "usd": purse.micros / 1e6}
-        print(f"round {ROUND} so far: {purse.calls} calls, US${purse.micros / 1e6:.4f}")
+        print(f"round {limits.number} so far: {purse.calls} calls, US${purse.micros / 1e6:.4f}")
         (RUNS / "raw" / f"{started}-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
         server.should_exit = True
         await serving
@@ -280,4 +385,5 @@ async def main(make: Callable[[str], Model]) -> bool:
 if __name__ == "__main__":
     logging.disable(logging.INFO)
     key = os.environ["ANTHROPIC_API_KEY"]
-    sys.exit(0 if asyncio.run(main(lambda _: Claude(key))) else 1)
+    chosen = ROUNDS[int(sys.argv[1])]
+    sys.exit(0 if asyncio.run(main(lambda _: Claude(key), chosen)) else 1)

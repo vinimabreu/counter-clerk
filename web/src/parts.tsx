@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import type { Source } from "./types";
 
 /** A field that keeps its text until it was really sent. */
 export function Write(props: {
@@ -56,4 +57,17 @@ export function Act(props: {
       {props.children}
     </button>
   );
+}
+
+/** The manual pages an answer rests on. Each opens to the paragraphs themselves. */
+export function Sources({ sources }: { sources: Source[] }) {
+  return sources.map((source) => (
+    <details key={source.page} className="source">
+      <summary>{source.page}</summary>
+      <b>{source.heading}</b>
+      {source.quotes.map((quote) => (
+        <p key={quote}>{quote}</p>
+      ))}
+    </details>
+  ));
 }

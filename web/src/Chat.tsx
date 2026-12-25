@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Act, Write } from "./parts";
+import { Act, Sources, Write } from "./parts";
 import { OPENERS, unbroken } from "./story";
 import type { Shop } from "./useShop";
 
@@ -34,6 +34,7 @@ export function Chat({ shop }: { shop: Shop }) {
               {line.author === "person" && <b>{line.name}</b>}
               {line.author === "shop" && <b>Update from the shop</b>}
               <p>{unbroken(line.body)}</p>
+              <Sources sources={line.sources} />
             </div>
           ))}
           {working && (

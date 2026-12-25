@@ -450,6 +450,51 @@ button:disabled {
   font-size: 13px;
 }
 
+.source {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.source summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.source summary::-webkit-details-marker {
+  display: none;
+}
+
+.source summary::after {
+  content: "\203a" / "";
+  display: inline-block;
+  margin-left: 6px;
+  transition: rotate 0.15s;
+}
+
+.source[open] summary::after {
+  rotate: 90deg;
+}
+
+.source summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.source b {
+  display: block;
+  margin-top: 2px;
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+.source p {
+  max-width: 44em;
+  margin-top: 4px;
+}
+
 .typing {
   display: flex;
   gap: 5px;
@@ -687,6 +732,14 @@ button:disabled {
 
   .foot .band .no {
     background: #0000000f;
+  }
+
+  .source summary {
+    padding: 11px 0;
+  }
+
+  .source {
+    margin-top: 0;
   }
 
   /* Below 16px an iPhone zooms the page when the field is tapped. */

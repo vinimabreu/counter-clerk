@@ -16,7 +16,7 @@ from fastapi import Request as HttpRequest
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, StringConstraints
 
-from counterclerk import transcript
+from counterclerk import cited, transcript
 from counterclerk.agent import Agent
 from counterclerk.db import Conn, ShopClosed, in_shop, make_pool
 from counterclerk.desk import (
@@ -104,6 +104,7 @@ class Line(BaseModel):
     author: transcript.Author
     name: str
     body: str
+    sources: list[transcript.Source]
     at: datetime
 
 
@@ -269,7 +270,7 @@ def create_app(
             if about is None:
                 raise HTTPException(404, "No such conversation.")
             cursor = await conn.execute(
-                "select seq, author, author_name as name, body, created_at as at"
+                "select seq, author, author_name as name, body, sources, created_at as at"
                 " from shop.messages where conversation_id = %s order by seq",
                 (conversation,),
             )
@@ -370,10 +371,7 @@ def _steps(turns: list[tuple[datetime, list[dict[str, Any]]]]) -> list[Step]:
     }
     steps = []
     for at, block in ((at, b) for at, turn in turns for b in turn if b["type"] == "tool_use"):
-        try:
-            outcome = json.loads(results.get(block["id"], "{}"))
-        except ValueError:
-            outcome = {"code": "refused", "message": results[block["id"]]}
+        outcome = cited.outcome(results.get(block["id"], "{}"))
         steps.append(
             Step(
                 at=at,

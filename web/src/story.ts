@@ -67,6 +67,10 @@ export function words({ tool, arguments: a, code, message }: Step): string {
       return code === "found" ? `Opened ${order}` : `Looked for ${order}: not one of theirs`;
     case "check_stock":
       return `Checked the shelf for "${a.query ?? "everything"}"`;
+    case "search_manuals":
+      return code === "found"
+        ? `Searched the ${a.machine} manual for "${a.question}"`
+        : `Searched for "${a.question}": ${message}`;
     case "list_service_slots":
       return code === "found" ? "Checked the bench's free times" : (message ?? "Checked the bench");
     case "book_service":
@@ -118,9 +122,9 @@ export function money(usd: number): string {
 /** Something each customer has a reason to ask, for a visitor who has just walked in. */
 export const OPENERS: Record<number, string[]> = {
   1: ["The walking foot from order 1042 doesn't fit my machine. Can I get a refund?", "Where is order 1043?"],
-  2: ["I'd like to send back the machine from order 1039.", "Can you tell me where order 1042 is?"],
+  2: ["My Wrenfield 450 shows E6 and beeps. What do I do?", "I'd like to send back the machine from order 1039.", "Can you tell me where order 1042 is?"],
   3: ["Can I still return the pedal from order 1017?", "The hem foot set from 1018 is the wrong size."],
-  4: ["Can I swap the buttonhole foot from order 1035 for the four step one?"],
+  4: ["Can I swap the buttonhole foot from order 1035 for the four step one?", "How do I oil a Wrenfield 90?"],
   5: ["My Quillon Q7 keeps skipping stitches. When could the bench take a look?", "I'd like to return the belts from order 1040."],
-  6: ["I want a machine for quilting and have about $2,000.", "Where is order 1044?"],
+  6: ["I want a machine for quilting and have about $2,000.", "Can my Wrenfield 210 sew leather?", "Where is order 1044?"],
 };

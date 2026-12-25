@@ -21,6 +21,7 @@ import uvicorn
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
+from counterclerk.embed import Embedder
 from counterclerk.identity import Identity, mint
 from counterclerk.tools_server import create_app
 
@@ -100,7 +101,7 @@ async def main() -> None:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    app = create_app(TOOLS, SECRET, ["127.0.0.1:*"])
+    app = create_app(TOOLS, SECRET, ["127.0.0.1:*"], Embedder().question)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     serving = asyncio.create_task(server.serve())
     while not server.started:  # noqa: ASYNC110 (uvicorn has no event for this)

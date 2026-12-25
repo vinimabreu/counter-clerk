@@ -51,6 +51,17 @@ const step = (tool: string, about: Partial<Step> = {}): Step => ({
   ...about,
 });
 
+test("a search in a manual says which machine, and why when there is nothing", () => {
+  const asked = { arguments: { machine: "Wrenfield 450", question: "it says E7" } };
+  expect(words(step("search_manuals", { ...asked, code: "found", message: "..." }))).toBe(
+    'Searched the Wrenfield 450 manual for "it says E7"',
+  );
+  const message = "The Wrenfield 450 manual does not list E7.";
+  expect(words(step("search_manuals", { ...asked, code: "code_not_in_manual", message }))).toBe(
+    `Searched for "it says E7": ${message}`,
+  );
+});
+
 describe("the queue", () => {
   test("puts what waits for a person first and leaves empty groups out", () => {
     const all = desk(

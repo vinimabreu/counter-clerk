@@ -1,4 +1,7 @@
-"""Apply the migrations, set the role passwords and seed the template shop. Safe to run again."""
+"""Apply the migrations, set the role passwords, seed the template shop and load the manuals.
+
+Safe to run again.
+"""
 
 import hashlib
 import os
@@ -6,6 +9,8 @@ from pathlib import Path
 
 import psycopg
 from psycopg import sql
+
+from counterclerk import manuals
 
 DB = Path(os.environ.get("COUNTER_DB_DIR", Path(__file__).parents[2] / "db"))
 LOCK = 4_213_077
@@ -41,6 +46,7 @@ def migrate(url: str, passwords: dict[str, str]) -> list[str]:
                 )
             )
         conn.execute((DB / "seed.sql").read_bytes())
+        manuals.load(conn, DB / "manuals")
     return applied
 
 
@@ -52,7 +58,7 @@ def main() -> None:
             "counter_tools": os.environ["COUNTER_TOOLS_PASSWORD"],
         },
     )
-    print(f"applied: {', '.join(applied) or 'nothing new'}; template shop seeded")
+    print(f"applied: {', '.join(applied) or 'nothing new'}; template shop seeded, manuals loaded")
 
 
 if __name__ == "__main__":
