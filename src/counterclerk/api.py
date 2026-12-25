@@ -201,6 +201,7 @@ def create_app(
     payments: Payments | None = None,
     post: Post | None = None,
     transport: httpx2.AsyncBaseTransport | None = None,
+    recordings: Recordings | None = None,
     panel: pathlib.Path = PANEL,
     sweep: bool = True,
 ) -> FastAPI:
@@ -208,7 +209,7 @@ def create_app(
     pool = make_pool(settings.database_url)
     desk = Desk(pool, payments or SandboxPayments(pool))
     meter = Meter(pool, day_usd=settings.day_usd, month_usd=settings.month_usd)
-    recordings = Recordings.load()
+    recordings = recordings or Recordings.load()
     agent = Agent(
         pool,
         model=model,

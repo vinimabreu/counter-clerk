@@ -26,7 +26,7 @@ dev = ["mypy==2.4.1", "pytest==9.2.0", "ruff==0.17.6"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "scripts"]
 
 [tool.ruff]
 line-length = 100
@@ -40,7 +40,7 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 
 [tool.mypy]
 strict = true
-mypy_path = "src:tests"
+mypy_path = "src:tests:scripts"
 python_version = "3.14"
 files = ["src", "tests", "scripts"]
 

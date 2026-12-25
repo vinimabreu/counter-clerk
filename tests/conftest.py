@@ -29,6 +29,7 @@ from counterclerk.migrate import migrate
 from counterclerk.tools_server import create_app
 
 SECRET = "only-for-the-tests-" + "x" * 32
+PASSWORDS = {"counter_app": "test-app", "counter_tools": "test-tools"}
 DANA, PRIYA, MARCUS, ELENA, TOM, GRACE = range(1, 7)
 
 type Open = Callable[..., AbstractAsyncContextManager[Visitor]]
@@ -100,6 +101,18 @@ class Database:
             return conn.execute(query, args).rowcount
 
 
+def set_up(admin: str, passwords: dict[str, str]) -> None:
+    """Roles belong to the whole server. Another run of the tests on it may be setting them too."""
+    for tries_left in reversed(range(20)):
+        try:
+            migrate(admin, passwords)
+            return
+        except psycopg.errors.InternalError_:
+            if not tries_left:
+                raise
+            time.sleep(0.1)
+
+
 @pytest.fixture(scope="session")
 def database() -> Iterator[Database]:
     server = os.environ.get("COUNTER_TEST_ADMIN_URL")
@@ -109,12 +122,11 @@ def database() -> Iterator[Database]:
             pytest.fail(reason)
         pytest.skip(reason)
     name = f"counter_test_{secrets.token_hex(4)}"
-    passwords = {"counter_app": "test-app", "counter_tools": "test-tools"}
     with psycopg.connect(server, autocommit=True) as conn:
         conn.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
     admin = make_conninfo(server, dbname=name)
-    migrate(admin, passwords)
-    urls = {r: make_conninfo(admin, user=r, password=p) for r, p in passwords.items()}
+    set_up(admin, PASSWORDS)
+    urls = {r: make_conninfo(admin, user=r, password=p) for r, p in PASSWORDS.items()}
     try:
         yield Database(admin, urls["counter_app"], urls["counter_tools"])
     finally:

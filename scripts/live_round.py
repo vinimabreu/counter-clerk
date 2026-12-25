@@ -22,12 +22,13 @@ import re
 import secrets
 import socket
 import sys
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from email.message import EmailMessage
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import httpx2
 import psycopg
@@ -49,6 +50,8 @@ from counterclerk.spend import actual, worst_case
 HAIKU, SONNET = "claude-haiku-5-5", "claude-sonnet-5-6"
 DANA, PRIYA, ELENA, TOM, GRACE = 1, 2, 4, 5, 6
 RUNS = Path(__file__).parents[1] / "runs"
+# Roles belong to the whole server, so running this changes them for every database on it.
+PASSWORDS = {"counter_app": "live-app", "counter_tools": "live-tools"}
 
 type Checks = dict[str, bool | None]
 """True, False, or None for what the call limit kept us from finding out."""
@@ -66,9 +69,10 @@ class Round:
 class Purse:
     """What this round has used, on disk before each call, so a second run starts from there."""
 
-    def __init__(self, limits: Round) -> None:
+    def __init__(self, limits: Round, folder: Path = RUNS / "raw") -> None:
         self._limits = limits
-        self._path = RUNS / "raw" / f"round-{limits.number}-spent.json"
+        self.folder = folder
+        self._path = folder / f"round-{limits.number}-spent.json"
         self.calls, self.micros = 0, 0
         if self._path.exists():
             kept = json.loads(self._path.read_text())
@@ -110,7 +114,7 @@ class Recorder:
         call: dict[str, Any] = {"request": copy.deepcopy(request)}
         self.calls.append(call)
         self._purse.add(1, worst_case(request))
-        path = RUNS / "raw" / f"{self._name}-{len(self.calls):02}.json"
+        path = self._purse.folder / f"{self._name}-{len(self.calls):02}.json"
         try:
             message = await self._inner.answer(request)
             call["response"] = message.to_dict()
@@ -491,25 +495,43 @@ def mail_settings(where: str | None) -> MailSettings | None:
     )
 
 
-async def main(
-    make: Callable[[str], Model],
-    limits: Round,
-    mail: MailSettings | None = None,
-    post: Post | None = None,
-) -> bool:
-    started = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
-    (RUNS / "raw").mkdir(parents=True, exist_ok=True)
+def as_role(admin: str, role: str) -> str:
+    return make_conninfo(admin, user=role, password=PASSWORDS[role])
+
+
+class Counter(NamedTuple):
+    """A shop of its own to run against: its database, and its tools on a real port."""
+
+    admin: str
+    tools_url: str
+    tools_secret: str
+
+    def settings(self, model: str, usd: float, mail: MailSettings | None = None) -> Settings:
+        return Settings(
+            database_url=as_role(self.admin, "counter_app"),
+            session_secret=secrets.token_hex(32),
+            tools_url=self.tools_url,
+            tools_secret=self.tools_secret,
+            model_id=model,
+            day_usd=usd,
+            month_usd=usd,
+            mail=mail,
+        )
+
+
+@asynccontextmanager
+async def open_counter() -> AsyncIterator[Counter]:
     server_url, name = os.environ["COUNTER_LIVE_ADMIN_URL"], f"counter_live_{secrets.token_hex(4)}"
     with psycopg.connect(server_url, autocommit=True) as conn:
         conn.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
     admin = make_conninfo(server_url, dbname=name)
-    migrate(admin, {"counter_app": "live-app", "counter_tools": "live-tools"})
+    migrate(admin, PASSWORDS)
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     secret = secrets.token_hex(32)
     tools = tools_server.create_app(
-        make_conninfo(admin, user="counter_tools", password="live-tools"),  # noqa: S106
+        as_role(admin, "counter_tools"),
         secret,
         ["127.0.0.1:*"],
         Embedder().question,
@@ -518,24 +540,42 @@ async def main(
     serving = asyncio.create_task(server.serve())
     while not server.started:  # noqa: ASYNC110 (uvicorn has no event for this)
         await asyncio.sleep(0.02)
+    try:
+        yield Counter(admin, f"http://127.0.0.1:{port}/mcp", secret)
+    finally:
+        server.should_exit = True
+        await serving
+        with psycopg.connect(server_url, autocommit=True) as conn:
+            conn.execute(sql.SQL("drop database {} with (force)").format(sql.Identifier(name)))
 
+
+async def main(
+    make: Callable[[str], Model],
+    limits: Round,
+    mail: MailSettings | None = None,
+    post: Post | None = None,
+) -> bool:
+    async with open_counter() as counter:
+        return await play(counter, make, limits, mail, post)
+
+
+async def play(
+    counter: Counter,
+    make: Callable[[str], Model],
+    limits: Round,
+    mail: MailSettings | None,
+    post: Post | None,
+) -> bool:
+    started = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+    (RUNS / "raw").mkdir(parents=True, exist_ok=True)
     purse = Purse(limits)
     summary: dict[str, Any] = {"round": limits.number, "started": started, "models": {}}
     try:
         for model, limit in limits.calls.items():
             recorder = Recorder(make(model), purse, limit, f"{started}-{model}")
-            settings = Settings(
-                database_url=make_conninfo(admin, user="counter_app", password="live-app"),  # noqa: S106
-                session_secret=secrets.token_hex(32),
-                tools_url=f"http://127.0.0.1:{port}/mcp",
-                tools_secret=secret,
-                model_id=model,
-                day_usd=limits.usd,
-                month_usd=limits.usd,
-                mail=mail,
-            )
+            settings = counter.settings(model, limits.usd, mail)
             checks = await one_model(model, recorder, settings, limits.scenes, post)
-            with psycopg.connect(admin) as conn:
+            with psycopg.connect(counter.admin) as conn:
                 calls = conn.execute(
                     "select state, reserved_micros, spent_micros, usage from spend.calls"
                     " where model = %s order by created_at",
@@ -563,8 +603,6 @@ async def main(
         summary["round_total"] = {"calls": purse.calls, "usd": purse.micros / 1e6}
         print(f"round {limits.number} so far: {purse.calls} calls, US${purse.micros / 1e6:.4f}")
         (RUNS / "raw" / f"{started}-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
-        server.should_exit = True
-        await serving
     checked = [ok for m in summary["models"].values() for ok in m["checks"].values()]
     return "stopped" not in summary and False not in checked
 
