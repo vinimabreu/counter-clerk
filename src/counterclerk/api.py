@@ -11,14 +11,24 @@ from typing import Annotated, Any
 from uuid import UUID, uuid4
 
 import jwt
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Request, Response
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Response
+from fastapi import Request as HttpRequest
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, StringConstraints
 
 from counterclerk import transcript
 from counterclerk.agent import Agent
-from counterclerk.db import ShopClosed, in_shop, make_pool
-from counterclerk.desk import Decision, Desk, NotPending, NotYours, Payments, Queue, SandboxPayments
+from counterclerk.db import Conn, ShopClosed, in_shop, make_pool
+from counterclerk.desk import (
+    Decision,
+    Desk,
+    NotPending,
+    NotYours,
+    Payments,
+    Queue,
+    Request,
+    SandboxPayments,
+)
 from counterclerk.identity import Identity, check_secret
 from counterclerk.model import Claude, Model
 from counterclerk.rules import dollars
@@ -97,6 +107,7 @@ class Line(BaseModel):
 
 
 class Step(BaseModel):
+    at: datetime
     tool: str
     arguments: dict[str, Any]
     code: str | None
@@ -105,10 +116,13 @@ class Step(BaseModel):
 
 class Conversation(BaseModel):
     id: UUID
+    customer: ShopCustomer
     state: transcript.State
+    summary: str | None
     working: bool
     messages: list[Line]
     steps: list[Step]
+    requests: list[Request]
     cost_usd: float
 
 
@@ -157,15 +171,15 @@ def create_app(
     type Ref = Annotated[int, Path(ge=1, le=2_000_000_000)]
 
     @app.exception_handler(ShopClosed)
-    async def closed(_: Request, __: ShopClosed) -> Response:
+    async def closed(_: HttpRequest, __: ShopClosed) -> Response:
         return JSONResponse({"detail": "This copy of the shop has closed."}, 410)
 
     @app.exception_handler(NotPending)
-    async def decided_already(_: Request, __: NotPending) -> Response:
+    async def decided_already(_: HttpRequest, __: NotPending) -> Response:
         return JSONResponse({"detail": "That request is not waiting for a decision."}, 409)
 
     @app.exception_handler(NotYours)
-    async def not_yours(_: Request, __: NotYours) -> Response:
+    async def not_yours(_: HttpRequest, __: NotYours) -> Response:
         return JSONResponse({"detail": "That conversation is not open for this."}, 409)
 
     @app.get("/")
@@ -197,33 +211,7 @@ def create_app(
     @app.get("/api/shop")
     async def customers(visit: Visit) -> list[ShopCustomer]:
         async with in_shop(pool, visit) as (conn, _):
-            cursor = await conn.execute(
-                """
-                select k.id, k.name, k.city, o.id as number, o.status,
-                  string_agg(p.name, ', ' order by l.line_no) as items,
-                  sum(l.total_cents)::int as cents
-                from shop.customers k
-                join shop.orders o on o.workspace_id = k.workspace_id and o.customer_id = k.id
-                join shop.order_lines l on l.workspace_id = o.workspace_id and l.order_id = o.id
-                join shop.products p on p.workspace_id = l.workspace_id and p.sku = l.sku
-                group by k.id, k.name, k.city, o.id, o.status order by k.id, o.id
-                """
-            )
-            rows = await cursor.fetchall()
-        found: dict[int, ShopCustomer] = {}
-        for r in rows:
-            customer = found.setdefault(
-                r["id"], ShopCustomer(id=r["id"], name=r["name"], city=r["city"], orders=[])
-            )
-            customer.orders.append(
-                ShopOrder(
-                    number=r["number"],
-                    status=r["status"],
-                    items=r["items"],
-                    total=dollars(r["cents"]),
-                )
-            )
-        return list(found.values())
+            return await _customers(conn)
 
     @app.post("/api/conversations", status_code=201)
     async def start(visit: Visit, new: NewConversation) -> Opened:
@@ -269,7 +257,8 @@ def create_app(
     async def read(visit: Visit, conversation: UUID) -> Conversation:
         async with in_shop(pool, visit) as (conn, _):
             cursor = await conn.execute(
-                "select state, turn_id is not null as working, spend.of_conversation(id) as micros"
+                "select customer_id, state, turn_id is not null as working,"
+                " handoff_summary as summary, spend.of_conversation(id) as micros"
                 " from shop.conversations where id = %s",
                 (conversation,),
             )
@@ -283,13 +272,19 @@ def create_app(
             )
             lines = [Line(**r) for r in await cursor.fetchall()]
             cursor = await conn.execute(
-                "select content from shop.turns where conversation_id = %s and role <> 'system'"
+                "select content, created_at from shop.turns"
+                " where conversation_id = %s and role <> 'system'"
                 " order by seq",
                 (conversation,),
             )
-            turns = [json.loads(r["content"]) for r in await cursor.fetchall()]
+            turns = [(r["created_at"], json.loads(r["content"])) for r in await cursor.fetchall()]
+            [customer] = await _customers(conn, about["customer_id"])
+            requests = await desk.requests_in(conn, conversation)
         return Conversation(
             id=conversation,
+            customer=customer,
+            summary=about["summary"],
+            requests=requests,
             state=about["state"],
             working=about["working"],
             messages=lines,
@@ -326,19 +321,50 @@ def create_app(
     return app
 
 
-def _steps(turns: list[list[dict[str, Any]]]) -> list[Step]:
+async def _customers(conn: Conn, only: int | None = None) -> list[ShopCustomer]:
+    cursor = await conn.execute(
+        """
+        select k.id, k.name, k.city, o.id as number, o.status,
+          string_agg(p.name, ', ' order by l.line_no) as items, sum(l.total_cents)::int as cents
+        from shop.customers k
+        join shop.orders o on o.workspace_id = k.workspace_id and o.customer_id = k.id
+        join shop.order_lines l on l.workspace_id = o.workspace_id and l.order_id = o.id
+        join shop.products p on p.workspace_id = l.workspace_id and p.sku = l.sku
+        where %(only)s::int is null or k.id = %(only)s
+        group by k.id, k.name, k.city, o.id, o.status order by k.id, o.id
+        """,
+        {"only": only},
+    )
+    found: dict[int, ShopCustomer] = {}
+    for r in await cursor.fetchall():
+        customer = found.setdefault(
+            r["id"], ShopCustomer(id=r["id"], name=r["name"], city=r["city"], orders=[])
+        )
+        customer.orders.append(
+            ShopOrder(
+                number=r["number"], status=r["status"], items=r["items"], total=dollars(r["cents"])
+            )
+        )
+    return list(found.values())
+
+
+def _steps(turns: list[tuple[datetime, list[dict[str, Any]]]]) -> list[Step]:
     """What the agent looked up and did, paired with what came back."""
     results = {
-        b["tool_use_id"]: b["content"] for turn in turns for b in turn if b["type"] == "tool_result"
+        b["tool_use_id"]: b["content"]
+        for _, turn in turns
+        for b in turn
+        if b["type"] == "tool_result"
     }
     steps = []
-    for block in (b for turn in turns for b in turn if b["type"] == "tool_use"):
+    for at, block in ((at, b) for at, turn in turns for b in turn if b["type"] == "tool_use"):
         try:
             outcome = json.loads(results.get(block["id"], "{}"))
         except ValueError:
             outcome = {"code": "refused", "message": results[block["id"]]}
         steps.append(
             Step(
+                at=at,
                 tool=block["name"],
                 arguments=block["input"],
                 code=outcome.get("code"),

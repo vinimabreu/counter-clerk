@@ -104,3 +104,8 @@ class Visitor:
 
     async def desk(self) -> dict[str, Any]:
         return dict((await self.http.get("/api/desk")).json())
+
+    async def waiting(self) -> list[dict[str, Any]]:
+        """The conversations that need a person, or have one."""
+        talks = (await self.desk())["conversations"]
+        return [t for t in talks if t["state"] in ("needs_person", "person")]

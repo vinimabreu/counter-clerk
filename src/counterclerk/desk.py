@@ -1,8 +1,8 @@
 """The people side of the counter: decide requests, take conversations over, carry things out."""
 
 import logging
-from datetime import datetime
-from typing import Literal, Protocol
+from datetime import date, datetime
+from typing import Literal, LiteralString, Protocol
 from uuid import UUID
 
 from psycopg.rows import DictRow
@@ -10,40 +10,51 @@ from pydantic import BaseModel
 
 from counterclerk import transcript
 from counterclerk.db import Conn, Pool, in_shop
-from counterclerk.rules import dollars
+from counterclerk.rules import RETURN_DAYS, dollars
 
 log = logging.getLogger(__name__)
 
 type Decision = Literal["approve", "reject"]
 
 
-class Waiting(BaseModel):
-    """A request in the queue."""
+class Request(BaseModel):
+    """A refund or exchange somebody asked for, with what a person needs to decide it."""
 
     ref: int
     kind: Literal["refund", "exchange"]
+    status: Literal["pending", "approved", "rejected", "executed", "failed"]
     amount: str
     item: str
     replacement: str | None
     order_number: int
+    delivered_on: date | None
+    return_by: date | None
     customer: str
     reason: str
     conversation: UUID
     asked_at: datetime
+    decided_by: str | None
+    decision_note: str | None
 
 
-class Handoff(BaseModel):
-    """A conversation that needs a person, or has one."""
+class Talk(BaseModel):
+    """One conversation in the list, with the last thing said in it."""
 
     conversation: UUID
+    customer_id: int
     customer: str
-    state: Literal["needs_person", "person"]
+    state: transcript.State
+    working: bool
     summary: str | None
+    last_by: transcript.Author | None
+    last: str | None
+    at: datetime
 
 
 class Queue(BaseModel):
-    requests: list[Waiting]
-    conversations: list[Handoff]
+    today: date
+    requests: list[Request]
+    conversations: list[Talk]
 
 
 class NotPending(Exception):
@@ -84,35 +95,27 @@ class Desk:
         self._payments = payments
 
     async def queue(self, workspace: UUID) -> Queue:
-        async with in_shop(self._pool, workspace) as (conn, _):
+        async with in_shop(self._pool, workspace) as (conn, today):
+            requests = await _requests(conn, "a.status = 'pending'")
             cursor = await conn.execute(
                 """
-                select a.ref, a.kind, a.amount_cents, p.name as item, r.name as replacement,
-                  a.order_id as order_number, k.name as customer, a.reason,
-                  a.conversation_id as conversation, a.created_at as asked_at
-                from shop.actions a
-                join shop.order_lines l using (workspace_id, order_id, line_no)
-                join shop.products p on p.workspace_id = a.workspace_id and p.sku = l.sku
-                join shop.customers k on k.workspace_id = a.workspace_id and k.id = a.customer_id
-                left join shop.products r
-                  on r.workspace_id = a.workspace_id and r.sku = a.replacement_sku
-                where a.status = 'pending' order by a.ref
-                """
-            )
-            requests = [
-                Waiting(amount=dollars(r.pop("amount_cents")), **r) for r in await cursor.fetchall()
-            ]
-            cursor = await conn.execute(
-                """
-                select c.id as conversation, k.name as customer, c.state,
-                  c.handoff_summary as summary
+                select c.id as conversation, c.customer_id, k.name as customer, c.state,
+                  c.turn_id is not null as working, c.handoff_summary as summary,
+                  m.author as last_by, m.body as last, coalesce(m.created_at, c.created_at) as at
                 from shop.conversations c
                 join shop.customers k on k.workspace_id = c.workspace_id and k.id = c.customer_id
-                where c.state in ('needs_person', 'person') order by c.created_at, c.id
+                left join lateral (
+                  select author, body, created_at from shop.messages
+                  where workspace_id = c.workspace_id and conversation_id = c.id
+                  order by seq desc limit 1) m on true
+                order by at desc, c.id
                 """
             )
-            conversations = [Handoff(**r) for r in await cursor.fetchall()]
-        return Queue(requests=requests, conversations=conversations)
+            conversations = [Talk(**r) for r in await cursor.fetchall()]
+        return Queue(today=today, requests=requests, conversations=conversations)
+
+    async def requests_in(self, conn: Conn, conversation: UUID) -> list[Request]:
+        return await _requests(conn, "a.conversation_id = %s", conversation)
 
     async def decide(
         self, workspace: UUID, ref: int, decision: Decision, by: str, note: str | None
@@ -245,3 +248,24 @@ class Desk:
             f"Your {row['kind']} {reference} was approved, but {problem}. "
             "A person at the shop is looking at it.",
         )
+
+
+async def _requests(conn: Conn, where: LiteralString, *args: object) -> list[Request]:
+    cursor = await conn.execute(
+        f"""
+        select a.ref, a.kind, a.status, a.amount_cents, p.name as item, r.name as replacement,
+          a.order_id as order_number, o.delivered_on, o.delivered_on + {RETURN_DAYS} as return_by,
+          k.name as customer, a.reason, a.conversation_id as conversation,
+          a.created_at as asked_at, a.decided_by, a.decision_note
+        from shop.actions a
+        join shop.order_lines l using (workspace_id, order_id, line_no)
+        join shop.orders o on o.workspace_id = a.workspace_id and o.id = a.order_id
+        join shop.products p on p.workspace_id = a.workspace_id and p.sku = l.sku
+        join shop.customers k on k.workspace_id = a.workspace_id and k.id = a.customer_id
+        left join shop.products r on r.workspace_id = a.workspace_id and r.sku = a.replacement_sku
+        where {where} order by a.ref
+        """,  # noqa: S608 (constants from this file)
+        args,
+    )
+    rows = await cursor.fetchall()
+    return [Request(amount=dollars(r.pop("amount_cents")), **r) for r in rows]

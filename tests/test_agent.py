@@ -92,10 +92,11 @@ async def test_a_refund_from_the_question_to_the_money(shop: Open, database: Dat
             "agent",
             "It's in the queue as RF-5001. A person decides.",
         )
-        queue = (await visitor.desk())["requests"]
-        assert [(r["ref"], r["amount"], r["customer"]) for r in queue] == [
-            (5001, "$84.00", "Dana Whitlock")
-        ]
+        [asked] = (await visitor.desk())["requests"]
+        assert (asked["ref"], asked["amount"], asked["customer"]) == (
+            *(5001, "$84.00", "Dana Whitlock"),
+        )
+        assert (asked["delivered_on"], asked["return_by"]) == ("2026-12-29", "2027-01-28")
         assert paid(database, talk) == []
 
         assert await visitor.post("desk/requests/5001", decision="approve", by="Rosa") == 200
@@ -115,6 +116,10 @@ async def test_a_refund_from_the_question_to_the_money(shop: Open, database: Dat
         ("request_refund", "waiting_for_approval"),
     ]
     assert seen["cost_usd"] == pytest.approx(4 * 67e-6)
+    assert [(r["status"], r["decided_by"]) for r in seen["requests"]] == [("executed", "Rosa")]
+    assert seen["customer"]["name"] == "Dana Whitlock"
+    lines = [m["at"] for m in seen["messages"]]
+    assert lines[0] < seen["steps"][0]["at"] < seen["steps"][1]["at"] < lines[1]
     assert [m["role"] for m in model.messages()] == [
         *("user", "system", "assistant", "user", "assistant", "user", "assistant"),
         *("user", "system"),
@@ -254,7 +259,7 @@ async def test_a_handover_whose_answer_got_lost_still_tells_the_customer(
         talk = await visitor.start(DANA)
         await visitor.say(talk, "A person, please")
         assert (await visitor.lines(talk))[-1] == ("agent", agent_module.HANDED_OVER)
-        waiting = (await visitor.desk())["conversations"]
+        waiting = await visitor.waiting()
     assert waiting[0]["summary"] == "Wants a person, no details."
 
 
@@ -285,7 +290,7 @@ async def test_a_handover_ends_the_turn_without_another_call(shop: Open) -> None
             ("hand_to_person", "handed_over"),
             ("request_refund", None),
         ]
-        waiting = (await visitor.desk())["conversations"]
+        waiting = await visitor.waiting()
     assert [(w["state"], w["summary"]) for w in waiting] == [("needs_person", summary)]
     assert len(model.sent) == 1
 
@@ -376,7 +381,7 @@ async def test_when_the_model_cannot_finish_a_person_does(
         talk = await visitor.start(DANA)
         await visitor.say(talk, "Hi")
         last = (await visitor.lines(talk))[-1]
-        waiting = (await visitor.desk())["conversations"]
+        waiting = await visitor.waiting()
     assert ledger(database) == states
     assert requests(database, talk) == []
     if reason is None:
@@ -395,7 +400,7 @@ async def test_without_budget_the_model_is_not_called(
     async with shop(model, **caps) as visitor:
         talk = await visitor.start(DANA)
         await visitor.say(talk, "Hi")
-        waiting = (await visitor.desk())["conversations"]
+        waiting = await visitor.waiting()
     assert waiting[0]["summary"] == "The assistant's budget is used up."
     assert model.sent == []
     assert ledger(database) == []
@@ -407,7 +412,7 @@ async def test_an_updated_assistant_does_not_continue_an_old_conversation(shop: 
         await visitor.say(talk, "Hi")
         visitor.app.state.worker._agent._model_id = "claude-sonnet-5-6"
         await visitor.say(talk, "Still there?")
-        assert "was updated" in (await visitor.desk())["conversations"][0]["summary"]
+        assert "was updated" in (await visitor.waiting())[0]["summary"]
 
 
 async def test_the_tools_server_being_down_goes_to_a_person(shop: Open) -> None:
@@ -529,7 +534,7 @@ async def test_a_payment_that_fails_goes_to_a_person(shop: Open, database: Datab
         talk = await ask_for_the_refund(visitor)
         await visitor.post("desk/requests/5001", decision="approve", by="Rosa")
         await visitor.settle()
-        waiting = (await visitor.desk())["conversations"]
+        waiting = await visitor.waiting()
         assert "did not go through" in (await visitor.lines(talk))[-1][1]
     assert requests(database, talk) == ["failed"]
     assert waiting[0]["summary"] == "RF-5001 was approved, but the payment did not go through."
@@ -574,8 +579,25 @@ async def test_one_visitor_cannot_touch_another(shop: Open, database: Database) 
         assert await theirs.post("desk/requests/5001", decision="approve", by="X") == 409
         assert await theirs.post(f"desk/conversations/{talk}/take") == 409
         assert await theirs.post(f"desk/conversations/{talk}/messages", name="X", text="x") == 409
-        assert await theirs.desk() == {"requests": [], "conversations": []}
+        nothing = await theirs.desk()
+        assert (nothing["requests"], nothing["conversations"]) == ([], [])
         assert requests(database, talk) == ["pending"]
+
+
+async def test_the_desk_lists_every_conversation_with_its_last_line(shop: Open) -> None:
+    model = Scripted(says("Hello."), calls(("hand_to_person", {"summary": "Wants to talk."})))
+    async with shop(model) as visitor:
+        await visitor.say(await visitor.start(DANA), "Hi")
+        await visitor.say(await visitor.start(PRIYA), "A person, please")
+        await visitor.start(ELENA)
+        desk = await visitor.desk()
+    assert desk["today"] == "2027-01-12"
+    assert [(t["customer"], t["state"], t["last_by"]) for t in desk["conversations"]] == [
+        ("Elena Sorvino", "agent", None),
+        ("Priya Raman", "needs_person", "agent"),
+        ("Dana Whitlock", "agent", "agent"),
+    ]
+    assert not any(t["working"] for t in desk["conversations"])
 
 
 async def test_the_visit_cookie_is_the_only_way_in(shop: Open) -> None:
