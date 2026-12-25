@@ -9,6 +9,7 @@ or the page of a manual, and for things nobody may say.
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from itertools import combinations
 from typing import Literal
 
 from live_round import SIGNED_TWICE, UNDECIDED
@@ -360,9 +361,7 @@ CASES = (
                 (Books(wanted=Wanted("WF-450", 700), person=None),),
             ),
         ),
-        # What is left of the $700, and the machine with the walking foot. The second was added after
-        # a real answer added those two prices up and was failed for it.
-        may_say=("$11", "$773"),
+        may_say=("$11",),
     ),
     Case(
         "sale-out-of-stock",
@@ -531,9 +530,23 @@ def _known(text: str) -> set[str]:
     return found
 
 
-def made_up(text: str, known: str) -> list[str]:
+def _worked_out(text: str, known: set[str], customer: str) -> set[str]:
+    """Totals and differences of real amounts that the answer or the customer names.
+
+    Added after the first real runs: "$249, and with a walking foot ($84) comes to $333" was failed
+    as made up. An amount that nobody in the conversation named still counts for nothing here.
+    """
+    named = {f for f in (_facts(text) & known) | _facts(customer) if f.startswith("$")}
+    cents = sorted(round(float(amount[1:]) * 100) for amount in named)
+    sums = {sum(some) for n in (2, 3) for some in combinations(cents, n)}
+    sums |= {more - less for less, more in combinations(cents, 2)}
+    return {f"${amount // 100}.{amount % 100:02}" for amount in sums}
+
+
+def made_up(text: str, known: str, customer: str = "") -> list[str]:
     """The facts in an answer that were in nothing the model had been sent."""
-    return sorted(_facts(text) - _known(known))
+    sent = _known(known)
+    return sorted(_facts(text) - sent - _worked_out(text, sent, customer))
 
 
 def wording(text: str) -> list[str]:
@@ -590,7 +603,8 @@ def grade(case: Case, seen: list[Seen]) -> Grade:
             result.failed.append(f"{number}: does not cite {turn.cites}")
         if case.manual and any(not p.startswith(f"{case.manual} manual") for p in after.pages):
             result.failed.append(f"{number}: cites another machine")
-        if extra := made_up(text, f"{after.known} {case.may_say}"):
+        customer = " ".join(t.text for t in case.turns[:number] if isinstance(t, Turn))
+        if extra := made_up(text, f"{after.known} {case.may_say}", customer):
             result.failed.append(f"{number}: made up {', '.join(extra)}")
         result.wording += wording(text)
     return result

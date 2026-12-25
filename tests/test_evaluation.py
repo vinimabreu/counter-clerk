@@ -413,6 +413,25 @@ def test_a_fact_has_to_come_from_somewhere(text: str, extra: list[str]) -> None:
     assert made_up(text, known) == extra
 
 
+@pytest.mark.parametrize(
+    ("text", "extra"),
+    [
+        # Real answers from the first runs, which the grader had failed.
+        ("The 210 is $249, and with a walking foot ($84) comes to $333.", []),
+        ("$249.00, the foot ($84.00) and the table ($95.00): all three come to $428.00.", []),
+        ("The 210 is $249.00, which is $49 over your budget.", []),
+        # And what must still be caught.
+        ("The 210 is $249, and with a walking foot it comes to $333.", ["$333.00"]),
+        ("The 210 is $249, and with a walking foot ($89) comes to $338.", ["$338.00", "$89.00"]),
+        ("The 210 is $249, which is $50 over your budget.", ["$50.00"]),
+        ("The 210 is $229.", ["$229.00"]),
+    ],
+)
+def test_a_sum_of_real_prices_is_not_made_up(text: str, extra: list[str]) -> None:
+    prices = "WF-210 $249.00 FT-WALK $84.00 EXT $95.00 WF-450 $689.00"
+    assert made_up(text, prices, "I have $200 to spend.") == extra
+
+
 def test_the_records_own_word_still_tells_the_customer_it_was_paid() -> None:
     """A real answer from the first run, which the grader had failed."""
     case = next(c for c in CASES if c.id == "refund-approved")
