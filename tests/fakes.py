@@ -3,12 +3,17 @@
 import inspect
 import json
 from collections.abc import Awaitable, Callable
+from datetime import UTC, date, datetime
+from email.message import EmailMessage
 from typing import Any
 from uuid import UUID
 
 import httpx2
 from anthropic.types import Message
 from fastapi import FastAPI
+
+from counterclerk import letter
+from counterclerk.mailbox import Arrived, Unreachable
 
 USAGE = {"input_tokens": 40, "cache_creation_input_tokens": 60, "cache_read_input_tokens": 3000}
 
@@ -88,6 +93,45 @@ class Scripted:
 
     def messages(self, call: int = -1) -> list[dict[str, Any]]:
         return list(json.loads(self.sent[call])["messages"])
+
+
+class Postbox:
+    """A mail server in memory: one mailbox to read, and what was sent to everybody else."""
+
+    def __init__(self, address: str = "counter@pennywhistle.example") -> None:
+        self.address = address
+        self.validity = 1
+        self.inbox: list[Arrived] = []
+        self.starred: list[int] = []
+        self.sent: list[tuple[EmailMessage, str, str]] = []
+        self.trouble: Exception | None = None
+        self.loses_the_answer = False
+
+    def arrives(self, raw: bytes, at: datetime | None = None) -> None:
+        uid = self.inbox[-1].uid + 1 if self.inbox else 1
+        self.inbox.append(Arrived(uid, at or datetime.now(UTC), raw))
+
+    def state(self) -> tuple[int, int]:
+        if self.trouble:
+            raise self.trouble
+        return self.validity, self.inbox[-1].uid + 1 if self.inbox else 1
+
+    def after(self, uid: int, since: date) -> list[Arrived]:
+        return [a for a in self.inbox if a.uid > uid and a.at.date() >= since][:3]
+
+    def star(self, uid: int) -> None:
+        self.starred.append(uid)
+
+    def send(self, message: EmailMessage, sender: str, to: str) -> None:
+        if self.trouble:
+            raise self.trouble
+        if to == self.address:
+            self.arrives(message.as_bytes())
+        else:
+            on_disk = message.as_bytes().replace(b"\r\n", b"\n")
+            self.sent.append((letter.parse(on_disk), sender, to))
+        if self.loses_the_answer:
+            raise Unreachable("the line went dead")
 
 
 class Visitor:

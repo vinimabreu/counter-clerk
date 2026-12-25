@@ -2,9 +2,13 @@
 
 export type Author = "customer" | "agent" | "person" | "shop";
 
+export type Channel = "chat" | "email" | "n8n";
+
 export interface Conversation {
   id: string;
   customer: ShopCustomer;
+  channel: Channel;
+  subject: string | null;
   state: State;
   summary: string | null;
   working: boolean;
@@ -21,6 +25,7 @@ export interface Line {
   body: string;
   sources: Source[];
   recorded: boolean;
+  email: "received" | "waiting" | "sent" | "refused" | null;
   at: string;
 }
 
@@ -38,6 +43,7 @@ export interface Opened {
 export interface Queue {
   today: string;
   recorded: string[] | null;
+  mail: string | null;
   numbers: Numbers;
   requests: Request[];
   conversations: Talk[];
@@ -95,6 +101,8 @@ export interface Talk {
   conversation: string;
   customer_id: number;
   customer: string;
+  channel: Channel;
+  subject: string | null;
   state: State;
   working: boolean;
   summary: string | null;

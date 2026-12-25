@@ -15,7 +15,7 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 import uvicorn
-from fakes import Scripted, Visitor
+from fakes import Postbox, Scripted, Visitor
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
@@ -160,7 +160,10 @@ def shop(database: Database, tools_url: str, monkeypatch: pytest.MonkeyPatch) ->
 
     @asynccontextmanager
     async def open_shop(
-        model: Scripted, payments: Payments | None = None, **settings: Any
+        model: Scripted,
+        payments: Payments | None = None,
+        post: Postbox | None = None,
+        **settings: Any,
     ) -> AsyncIterator[Visitor]:
         database.as_admin("truncate spend.calls, spend.visitors")
         defaults = {
@@ -176,6 +179,7 @@ def shop(database: Database, tools_url: str, monkeypatch: pytest.MonkeyPatch) ->
             api.Settings.model_validate(defaults | settings),
             model=model,
             payments=payments,
+            post=post,
             sweep=False,
         )
         async with app.router.lifespan_context(app):

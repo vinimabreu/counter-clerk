@@ -277,14 +277,19 @@ class Agent:
         async with in_shop(self._pool, who.workspace) as (conn, _):
             await self._hold(conn, who, turn)
             cursor = await conn.execute(
-                "select seq, author, body, seq = 1 as first from shop.messages"
-                " where conversation_id = %s and not seen order by seq",
+                "select m.seq, m.author, m.body, m.seq = 1 as first, c.subject"
+                " from shop.messages m join shop.conversations c"
+                " on c.workspace_id = m.workspace_id and c.id = m.conversation_id"
+                " where c.id = %s and not m.seen order by m.seq",
                 (who.conversation,),
             )
             unread = await cursor.fetchall()
             said = [m["body"] for m in unread if m["author"] == "customer"]
             if not said:
                 raise GiveUp("There was nothing to answer.")
+            if unread[0]["first"] and unread[0]["subject"]:
+                # The customer wrote it, so it stays with the customer's words.
+                said[0] = f"Subject: {unread[0]['subject']}\n\n{said[0]}"
             from_us = [opening] if unread[0]["first"] else []
             if shop := [m["body"] for m in unread if m["author"] == "shop"]:
                 from_us.append(prompt.news(shop))

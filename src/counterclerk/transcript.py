@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from counterclerk.db import Conn
 
 type Author = Literal["customer", "agent", "person", "shop"]
+type Channel = Literal["chat", "email", "n8n"]
 type State = Literal["agent", "needs_person", "person", "closed"]
 
 
@@ -27,6 +28,15 @@ async def lock(conn: Conn, conversation: UUID) -> State | None:
     )
     row = await cursor.fetchone()
     return row["state"] if row else None
+
+
+async def hand_over(conn: Conn, conversation: UUID, why: str) -> None:
+    """Stop the assistant, if it has the conversation, and ask for a person."""
+    await conn.execute(
+        "update shop.conversations set state = 'needs_person', handoff_summary = %s,"
+        " turn_id = null, turn_until = null where id = %s and state = 'agent'",
+        (why, conversation),
+    )
 
 
 async def add(

@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from ipaddress import IPv6Address, ip_address, ip_network
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 import jwt
@@ -34,6 +34,8 @@ from counterclerk.desk import (
     SandboxPayments,
 )
 from counterclerk.identity import Identity, check_secret
+from counterclerk.mailbox import Mailbox, Post, Refused, Unreachable
+from counterclerk.mailroom import Mailroom, MailSettings
 from counterclerk.model import Claude, Model
 from counterclerk.panel import ApiIsNotKept, Panel
 from counterclerk.recorded import Recordings
@@ -57,6 +59,19 @@ Text = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=1000, pattern=r"^[^\x00]*$"),
 ]
+MailText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=4000, pattern=r"^[^\x00]*$"),
+]
+Subject = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=120,
+        pattern=r"^[^\x00-\x1f\x7f-\x9f\u2028\u2029]*$",
+    ),
+]
 Name = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=40, pattern=r"^[^\x00\n]*$"),
@@ -74,6 +89,7 @@ class Settings(BaseModel):
     secure_cookie: bool = True
     address_header: str = ""
     """The header a proxy of ours writes the visitor's address in. Empty: no limit by address."""
+    mail: MailSettings | None = None
 
 
 class ShopOrder(BaseModel):
@@ -102,6 +118,15 @@ class Said(BaseModel):
     text: Text
 
 
+class Mailed(BaseModel):
+    """An email from a customer: a new one with a subject, or an answer to a conversation."""
+
+    customer_id: int
+    subject: Subject = "No subject"
+    text: MailText
+    answering: UUID | None = None
+
+
 class PersonSaid(BaseModel):
     name: Name
     text: Text
@@ -120,6 +145,8 @@ class Line(BaseModel):
     body: str
     sources: list[transcript.Source]
     recorded: bool
+    email: Literal["received", "waiting", "sent", "refused"] | None
+    """Where the email that carries it is. Empty in a chat."""
     at: datetime
 
 
@@ -134,6 +161,8 @@ class Step(BaseModel):
 class Conversation(BaseModel):
     id: UUID
     customer: ShopCustomer
+    channel: transcript.Channel
+    subject: str | None
     state: transcript.State
     summary: str | None
     working: bool
@@ -148,6 +177,7 @@ def create_app(
     *,
     model: Model,
     payments: Payments | None = None,
+    post: Post | None = None,
     panel: pathlib.Path = PANEL,
     sweep: bool = True,
 ) -> FastAPI:
@@ -166,18 +196,25 @@ def create_app(
         tools_secret=settings.tools_secret,
     )
     worker = Worker(pool, agent, desk)
+    mailroom = None
+    if mail := settings.mail:
+        post = post or Mailbox(mail.address, mail.password, mail.imap, mail.smtp)
+        mailroom = Mailroom(pool, worker, mail, post)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         async with pool:
-            sweeping = asyncio.create_task(worker.run()) if sweep else None
+            running = [asyncio.create_task(worker.run())] if sweep else []
+            if sweep and mailroom:
+                running.append(asyncio.create_task(mailroom.run()))
             yield
-            if sweeping:
-                sweeping.cancel()
+            for task in running:
+                task.cancel()
             await worker.stop()
 
     app = FastAPI(title="counter-clerk", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.worker = worker
+    app.state.mailroom = mailroom
     app.add_middleware(ApiIsNotKept)
 
     def visiting(visit: Annotated[str | None, Cookie()] = None) -> UUID:
@@ -267,22 +304,42 @@ def create_app(
                 raise NotYours
             await _count(conn, "message", MESSAGES_PER_VISIT)
             cursor = await conn.execute(
-                "select c.customer_id, k.name from shop.conversations c join shop.customers k"
+                "select c.customer_id, c.channel, k.name"
+                " from shop.conversations c join shop.customers k"
                 " on k.workspace_id = c.workspace_id and k.id = c.customer_id where c.id = %s",
                 (conversation,),
             )
             row = await cursor.fetchone()
             if row is None:
                 raise HTTPException(404, "No such conversation.")
+            if row["channel"] != "chat":
+                raise NotYours
             seq = await transcript.add(conn, conversation, "customer", row["name"], said.text)
         worker.answer(Identity(visit, row["customer_id"], conversation))
         return {"seq": seq}
+
+    if mailroom and mailroom.demo:
+
+        @app.post("/api/mail", status_code=202)
+        async def customer_mails(visit: Visit, mailed: Mailed) -> dict[str, bool]:
+            """Stands in for the customer's mail program. Only the demo has it."""
+            async with in_shop(pool, visit) as (conn, _):
+                await _count(conn, "message", MESSAGES_PER_VISIT)
+            try:
+                await mailroom.write_as(
+                    visit, mailed.customer_id, mailed.subject, mailed.text, mailed.answering
+                )
+            except LookupError as error:
+                raise HTTPException(404, "No such customer or conversation.") from error
+            except (Unreachable, Refused) as error:
+                raise HTTPException(503, "The mail server is not answering.") from error
+            return {"ok": True}
 
     @app.get("/api/conversations/{conversation}")
     async def read(visit: Visit, conversation: UUID) -> Conversation:
         async with in_shop(pool, visit) as (conn, _):
             cursor = await conn.execute(
-                "select customer_id, state, turn_id is not null as working,"
+                "select customer_id, channel, subject, state, turn_id is not null as working,"
                 " handoff_summary as summary, spend.of_conversation(id) as micros"
                 " from shop.conversations where id = %s",
                 (conversation,),
@@ -291,8 +348,15 @@ def create_app(
             if about is None:
                 raise HTTPException(404, "No such conversation.")
             cursor = await conn.execute(
-                "select seq, author, author_name as name, body, sources, recorded, created_at as at"
-                " from shop.messages where conversation_id = %s order by seq",
+                "select m.seq, m.author, m.author_name as name, m.body, m.sources, m.recorded,"
+                " case when c.channel = 'email' then"
+                "  case when e.state is null or e.state = 'ready' then 'waiting' else e.state end"
+                " end as email, m.created_at as at"
+                " from shop.messages m join shop.conversations c"
+                " on c.workspace_id = m.workspace_id and c.id = m.conversation_id"
+                " left join shop.emails e"
+                " on e.workspace_id = m.workspace_id and e.message_id = m.email_id"
+                " where c.id = %s order by m.seq",
                 (conversation,),
             )
             lines = [Line(**r) for r in await cursor.fetchall()]
@@ -308,6 +372,8 @@ def create_app(
         return Conversation(
             id=conversation,
             customer=customer,
+            channel=about["channel"],
+            subject=about["subject"],
             summary=about["summary"],
             requests=requests,
             state=about["state"],
@@ -320,7 +386,8 @@ def create_app(
     @app.get("/api/desk")
     async def queue(visit: Visit) -> Queue:
         live = await meter.has_room(visit)
-        return await desk.queue(visit, None if live else recordings.questions)
+        address = mailroom.address_of(visit) if mailroom else None
+        return await desk.queue(visit, None if live else recordings.questions, address)
 
     @app.post("/api/desk/requests/{ref}")
     async def decide(visit: Visit, ref: Ref, decided: Decided) -> dict[str, bool]:
@@ -441,6 +508,17 @@ def from_env() -> FastAPI:
         month_usd=float(env["SPEND_CAP_MONTH_USD"]),
         secure_cookie=env.get("INSECURE_COOKIE") != "1",
         address_header=env.get("VISITOR_ADDRESS_HEADER", ""),
+        mail=MailSettings(
+            address=env["MAIL_ADDRESS"],
+            password=env["MAIL_PASSWORD"],
+            imap=env["MAIL_IMAP"],
+            smtp=env["MAIL_SMTP"],
+            shop=UUID(env["MAIL_SHOP"]) if env.get("MAIL_SHOP") else None,
+            checked_by=env.get("MAIL_CHECKED_BY") or None,
+            every_seconds=float(env.get("MAIL_EVERY_SECONDS") or 2),
+        )
+        if env.get("MAIL_ADDRESS")
+        else None,
     )
     return create_app(
         settings,

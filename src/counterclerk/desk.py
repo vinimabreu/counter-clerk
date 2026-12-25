@@ -43,6 +43,8 @@ class Talk(BaseModel):
     conversation: UUID
     customer_id: int
     customer: str
+    channel: transcript.Channel
+    subject: str | None
     state: transcript.State
     working: bool
     summary: str | None
@@ -68,6 +70,8 @@ class Queue(BaseModel):
     today: date
     recorded: list[str] | None
     """While the assistant cannot answer live, the questions it has a recording for."""
+    mail: str | None
+    """The address a customer can write to, when there is a mailbox."""
     numbers: Numbers
     requests: list[Request]
     conversations: list[Talk]
@@ -110,12 +114,15 @@ class Desk:
         self._pool = pool
         self._payments = payments
 
-    async def queue(self, workspace: UUID, recorded: list[str] | None = None) -> Queue:
+    async def queue(
+        self, workspace: UUID, recorded: list[str] | None = None, mail: str | None = None
+    ) -> Queue:
         async with in_shop(self._pool, workspace) as (conn, today):
             requests = await _requests(conn, "a.status = 'pending'")
             cursor = await conn.execute(
                 """
-                select c.id as conversation, c.customer_id, k.name as customer, c.state,
+                select c.id as conversation, c.customer_id, k.name as customer, c.channel,
+                  c.subject, c.state,
                   c.turn_id is not null as working, c.handoff_summary as summary,
                   m.author as last_by, m.body as last, coalesce(m.created_at, c.created_at) as at
                 from shop.conversations c
@@ -132,6 +139,7 @@ class Desk:
         return Queue(
             today=today,
             recorded=recorded,
+            mail=mail,
             numbers=numbers,
             requests=requests,
             conversations=conversations,
@@ -264,10 +272,8 @@ class Desk:
             "update shop.actions set status = 'failed', executed_at = null where ref = %s",
             (row["ref"],),
         )
-        await conn.execute(
-            "update shop.conversations set state = 'needs_person', turn_id = null,"
-            " turn_until = null, handoff_summary = %s where id = %s and state = 'agent'",
-            (f"{reference} was approved, but {problem}.", row["conversation_id"]),
+        await transcript.hand_over(
+            conn, row["conversation_id"], f"{reference} was approved, but {problem}."
         )
         await transcript.say_for_the_shop(
             conn,
