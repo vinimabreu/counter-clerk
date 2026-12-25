@@ -313,8 +313,8 @@ async def one_model(
         await visit.post("visits")
         print(f"\n== {name}\n")
         checks: Checks = await scenes(visit)
-    # Citations add the API's own instructions ahead of the conversation, so requests with manual
-    # pages and requests without them are cached apart, and the first of each kind reads nothing.
+    # Requests with manual pages and requests without them are cached apart: in round 2, the first
+    # of each kind read nothing.
     kinds: dict[bool, list[int]] = {True: [], False: []}
     for call in recorder.calls:
         if usage := call.get("response", {}).get("usage"):

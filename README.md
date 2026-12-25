@@ -61,14 +61,14 @@ has none on purpose. The agent may explain a machine only from that machine's ma
 - **"The manual does not say" is an answer.** No manual for the machine, or an error code the manual
   does not list, comes back from the tool in those words. When pages do come back and none of them
   answers the question, it is the model that has to say so.
-- **An error code is matched exactly.** A page that lists the code goes first, and the rest follow by
-  meaning. Meaning alone finds that page too, but it always finds something, and only the exact match
-  can tell that a manual does not list E7.
+- **An error code is matched exactly.** A page that lists the code goes first, and the rest follow
+  by meaning. Meaning alone usually finds that page too, but it always finds something. Only the
+  exact match can tell that a manual does not list E7.
 - **A page brings the ones it points to.** "Clean the hook as page 16 shows" comes with page 16.
 
-The search model is bge-small-en-v1.5, running on the CPU next to the tools, so a question goes to no
-other service. The vectors of the pages are kept in the repository with a hash of each page's text,
-and the migration refuses a page that changed without them.
+The search model is bge-small-en-v1.5, running on the CPU next to the tools, so searching sends the
+question to no other service. The vectors of the pages are kept in the repository with a hash of
+each page's text, and the migration refuses a page that changed without them.
 
 `scripts/measure_search.py` asks 40 questions that have an answer, written before the search was:
 
@@ -110,10 +110,14 @@ back written down first:
 - The four manual questions came out right on both models: E6 from its page, skipped stitches from
   theirs, and "the shop has no manual for that one" and "the manual does not say" for the two that
   have no answer. A second question about the same machine cited its page too.
+- One of those answers went past what the shop knows. Asked how to oil the machine with no manual,
+  Haiku said so, then added that a label or the paperwork "may have oiling points". The prompt tells
+  it not to.
 - On Haiku, a refund was approved while the answer about it was on its way. That answer was dropped,
   and the new one said the money was coming.
-- One expectation was wrong. Citations change the start of the request on the API's side, so the
-  first call that carries manual pages reads nothing from the cache. The later ones do.
+- One expectation was wrong: that every call after a conversation's first would read the cache. The
+  first call that carried manual pages read nothing from it, on both models. The next ones read
+  3,880 tokens, against 3,083 for calls without pages, so the two kinds are cached apart.
 
 `scripts/live_round.py` runs each round, with that round's own limits.
 
@@ -145,9 +149,10 @@ cp .env.example .env    # then set ANTHROPIC_API_KEY and the two secrets
 docker compose up --build
 ```
 
-Open http://localhost:8000. Only that port is published, and only on this machine. The database, the
-tools and the API run as separate containers. The two that run this code have no write access to
-their own disk, and each gets only the passwords it uses. The model key goes to the API alone.
+The build downloads the search model, 133 MB, from Hugging Face. Then open http://localhost:8000.
+Only that port is published, and only on this machine. The database, the tools and the API run as
+separate containers. The two that run this code have no write access to their own disk, and each
+gets only the passwords it uses. The model key goes to the API alone.
 
 Every message a visitor sends calls the model, which costs money, up to the caps in `.env`.
 
