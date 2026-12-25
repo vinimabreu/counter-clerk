@@ -44,10 +44,10 @@ that is already in progress, and a write that arrives during a takeover waits an
 - **News from the shop wins over an answer being written.** If a refund is approved while the model
   is still saying it is in the queue, that answer is dropped, and the model is asked again with the
   news.
-- **A decision is looked up, not only announced.** Told in the middle of a conversation that a refund
-  went through, Haiku 5.5 trusted its older lookup and still called it pending in 13 of 30 answers.
-  Now the loop opens the order again before the model speaks: none of 42 did.
-  `scripts/measure_decisions.py` asks both ways.
+- **A decision is looked up, and then answered.** Only told in the middle of a conversation that a
+  refund went through, Haiku 5.5 trusted its older lookup: in 13 of 30 calls it still said pending,
+  and in the other 17 it asked to look again. Now the loop opens the order again before the model
+  speaks, and none of 42 answers said pending. `scripts/measure_decisions.py` asks both ways.
 - **When it cannot finish, a person gets it.** A refusal, an answer cut short, a timeout, no budget
   or an error all end the same way: the conversation goes to the queue with the reason, and the
   customer reads a line this code wrote.
