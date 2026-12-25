@@ -1,6 +1,9 @@
 """Enquiries a workflow brings in, and what it is told back."""
 
 import asyncio
+import json
+import pathlib
+import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any
@@ -14,8 +17,8 @@ from fakes import Scripted, Visitor, calls, says
 from others import Workflow, trouble
 from pydantic import ValidationError
 
-from counterclerk.api import MESSAGES_PER_VISIT
-from counterclerk.outside import Outside, OutsideSettings
+from counterclerk.api import MESSAGES_PER_VISIT, Enquired
+from counterclerk.outside import TAKEN, Answer, Enquiry, Outside, OutsideSettings
 from counterclerk.rounds import NotNow, Unreachable
 
 pytestmark = pytest.mark.anyio
@@ -68,15 +71,16 @@ type OpenDesk = Callable[..., AbstractAsyncContextManager[Desk]]
 @pytest.fixture
 def opened(database: Database, shop: Open) -> OpenDesk:
     @asynccontextmanager
-    async def open_it(*steps: Any) -> AsyncIterator[Desk]:
+    async def open_it(*steps: Any, **more: str) -> AsyncIterator[Desk]:
         # The queue serves every shop there is, so what other tests left must not be waiting.
         database.as_admin("delete from shop.conversations")
         workflow = Workflow()
         transport = httpx2.MockTransport(workflow)
-        async with shop(Scripted(*steps), transport=transport, outside=SETTINGS) as visitor:
+        async with shop(Scripted(*steps), transport=transport, outside=SETTINGS | more) as visitor:
             visitor.__class__ = Desk
             assert isinstance(visitor, Desk)
             visitor.workflow = workflow
+            workflow.counter = lambda shop, **form: visitor.sends(shop=UUID(shop), **form)
             [(newest,)] = database.as_admin(
                 "select id from shop.workspaces order by created_at desc limit 1"
             )
@@ -252,6 +256,94 @@ async def test_a_person_answers_through_the_workflow_too(opened: OpenDesk) -> No
         assert (told["said_by"], told["signed"], told["state"]) == ("person", "Ines", "person")
 
 
+async def test_the_form_on_the_page_goes_through_the_workflow(opened: OpenDesk) -> None:
+    async with opened(says("One."), says("Two."), form=Workflow.FORM) as desk:
+        assert (await desk.desk())["form"] is True
+        answer = await desk.http.post("/api/form", json=FORM)
+        assert answer.status_code == 202
+        assert answer.json()["state"] == "agent"
+        assert desk.workflow.asked == ["form-1"]
+        await desk.settle()
+        talk = await desk.read(answer.json()["conversation"])
+        assert (talk["channel"], talk["enquiry"]) == ("n8n", "form-1")
+        # The page has what it needs to write again, and does it by the same road.
+        again = await desk.http.post("/api/form", json=FORM | {"message": "form-2"})
+        assert again.json()["conversation"] == talk["id"]
+        await desk.settle()
+        assert [m["body"] for m in (await desk.read(talk["id"]))["messages"]][1::2] == [
+            "One.",
+            "Two.",
+        ]
+
+
+async def test_without_an_address_for_it_there_is_no_form(opened: OpenDesk) -> None:
+    async with opened() as desk:
+        assert (await desk.desk())["form"] is False
+        assert (await desk.http.post("/api/form", json=FORM)).status_code in (404, 405)
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        httpx2.ConnectError("no route"),
+        trouble(500),
+        trouble(410),
+        httpx2.Response(200, text="n8n is starting up. Please wait"),
+    ],
+    ids=["no line", "500", "410", "starting"],
+)
+async def test_a_form_nobody_took_says_so(
+    opened: OpenDesk, problem: httpx2.Response | Exception
+) -> None:
+    async with opened(form=Workflow.FORM) as desk:
+        desk.workflow.trouble["form-1"] = problem
+        answer = await desk.http.post("/api/form", json=FORM)
+        assert answer.status_code == 503
+        assert answer.json() == {"detail": "The form is not answering. Try again in a moment."}
+        assert (await desk.desk())["conversations"] == []
+
+
+async def test_a_visit_that_is_used_up_does_not_reach_the_workflow(
+    opened: OpenDesk, database: Database
+) -> None:
+    async with opened(form=Workflow.FORM) as desk:
+        database.as_admin(
+            "update shop.counters set value = %s where name = 'message' and workspace_id = %s",
+            MESSAGES_PER_VISIT,
+            desk.shop,
+        )
+        answer = await desk.http.post("/api/form", json=FORM)
+        assert answer.status_code == 429
+        assert answer.json() == {"detail": f"This visit had its {MESSAGES_PER_VISIT} messages."}
+        assert desk.workflow.asked == []
+
+
+async def test_the_form_needs_a_visit(opened: OpenDesk) -> None:
+    async with opened(form=Workflow.FORM) as desk:
+        desk.http.cookies.clear()
+        assert (await desk.http.post("/api/form", json=FORM)).status_code == 401
+        assert desk.workflow.asked == []
+
+
+def test_the_workflow_in_the_repository_speaks_our_language() -> None:
+    """It was run for real when it was exported. This notices when one side changes alone."""
+    root = pathlib.Path(__file__).parents[1]
+    flow = json.loads((root / "n8n" / "enquiries.json").read_text())
+    nodes = {n["name"]: n["parameters"] for n in flow["nodes"]}
+    assert json.loads(nodes["Taken"]["responseBody"]) == TAKEN
+    halves = json.dumps(nodes).split('"Answer from the counter": {')
+    comes_in, goes_out = (set(re.findall(r"\.body\.(\w+)", half)) for half in halves)
+    assert comes_in == {"shop", *Enquiry.model_fields, *Enquired.model_fields} - {"conversation"}
+    assert goes_out == {"name", "email", "text", "said_by", "signed", "pages", "state"}
+    assert goes_out <= set(Answer.model_fields)
+    settings = (root / ".env.example").read_text()
+    for name in ("Form on the website", "Answer from the counter"):
+        assert nodes[name]["authentication"] == "headerAuth"
+        assert f"http://n8n:5678/webhook/{nodes[name]['path']}\n" in settings
+    # Nothing of the place it was exported from came along.
+    assert set(flow) == {"id", "name", "nodes", "connections", "settings"}
+
+
 async def test_what_the_chat_says_stays_in_the_chat(opened: OpenDesk) -> None:
     async with opened(says("Hello.")) as desk:
         talk = await desk.start(DANA)
@@ -269,8 +361,12 @@ async def test_what_the_chat_says_stays_in_the_chat(opened: OpenDesk) -> None:
         trouble(404, "The requested webhook is not registered."),
         trouble(429),
         httpx2.Response(302, headers={"location": "https://elsewhere.example"}),
+        # What the real one says to everything in the moment before it knows its workflows.
+        httpx2.Response(200, text="n8n is starting up. Please wait"),
+        httpx2.Response(200, json={"message": "Workflow was started"}),
+        httpx2.Response(200, json={"taken": False}),
     ],
-    ids=lambda p: str(getattr(p, "status_code", "no line")),
+    ids=["no line", "401", "404", "429", "302", "starting", "no word", "no"],
 )
 async def test_answers_wait_for_a_workflow_that_is_out(
     opened: OpenDesk, problem: httpx2.Response | Exception
@@ -393,6 +489,7 @@ async def test_what_makes_no_sense_is_turned_away(opened: OpenDesk, wrong: dict[
         {"url_key": KEY},
         {"url": "flows.example/webhook"},
         {"url": "file:///etc/passwd"},
+        {"form": "flows.example/webhook"},
     ],
 )
 def test_settings_that_cannot_work_stop_the_start(wrong: dict[str, str]) -> None:

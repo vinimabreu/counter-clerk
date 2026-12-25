@@ -1,0 +1,399 @@
+{
+  "id": "counterEnquiries",
+  "name": "Website enquiries",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## An enquiry comes in\nThe website posts `shop`, `enquiry`, `message`, `name`, `email` and `text`. Both names are made in the visitor's browser. A message that is tried again keeps its name, and the counter files it once.",
+        "height": 130,
+        "width": 520
+      },
+      "id": "e7c78831-91fa-52a3-aae4-a379cc4e37f9",
+      "name": "Note: in",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "enquiry",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "584097dd-cc1b-52ca-8f45-a9228d6ca74d",
+      "name": "Form on the website",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "8e2a64e3-a059-58eb-9720-56fb476403c3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "counterItsKey000",
+          "name": "What the counter shows us"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/api/shops/{{ encodeURIComponent($json.body.shop) }}/enquiries",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ enquiry: $json.body.enquiry, message: $json.body.message, name: $json.body.name, email: $json.body.email, text: $json.body.text }) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 3000
+        }
+      },
+      "id": "b3545392-5493-5788-b71a-763c6c36e5b9",
+      "name": "Hand it to the counter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "counterOurKey000",
+          "name": "What we show the counter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "id": "a926ea7f-166d-53d8-8653-96997e616953",
+      "name": "Say what became of it",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "34096e5a-0528-5320-97da-2708d07ac90f",
+              "leftValue": "={{ $json.body.state ?? '' }}",
+              "rightValue": "needs_person",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9704a7bb-e276-5620-a984-b452e91003de",
+      "name": "Nobody answers it?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Pennywhistle Sewing <hello@pennywhistle.example>",
+        "toEmail": "team@pennywhistle.example",
+        "subject": "=Needs a person: {{ $('Form on the website').item.json.body.name.replace(/\\s+/g, ' ') }}",
+        "emailFormat": "text",
+        "text": "={{ $('Form on the website').item.json.body.name }} <{{ $('Form on the website').item.json.body.email }}> wrote through the form, and the assistant did not answer. The reason is on the counter.\n\n{{ $('Form on the website').item.json.body.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "85a87b6a-eabf-53d9-83df-918b9223ad79",
+      "name": "Ask the team to look",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        -16
+      ],
+      "webhookId": "9a224259-b3e6-47ac-be64-7f78bea5fe32",
+      "credentials": {
+        "smtp": {
+          "id": "counterMail00000",
+          "name": "The shop's mail server"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## An answer goes out\nThe counter posts everything the shop says: the assistant, a person, or news about a request. It only hears \"taken\" once the email has left. Until then it keeps the answer and tries again, so if that word gets lost, the customer has the same email twice.",
+        "height": 140,
+        "width": 520
+      },
+      "id": "ee66aae5-f87c-5f6c-8d9c-b629f76686e0",
+      "name": "Note: out",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "answers",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "67b0698e-ff82-5c65-8d4a-f88fcb933e5a",
+      "name": "Answer from the counter",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        384
+      ],
+      "webhookId": "7d81d228-f40e-5c44-8b77-45c7312ad69b",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "counterItsKey000",
+          "name": "What the counter shows us"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "Pennywhistle Sewing <hello@pennywhistle.example>",
+        "toEmail": "={{ $json.body.email }}",
+        "subject": "Your question to Pennywhistle Sewing",
+        "emailFormat": "text",
+        "text": "={{ $json.body.text }}{{ $json.body.pages.length ? '\\n\\nFrom the manual:\\n' + $json.body.pages.map(page => '- ' + page).join('\\n') : '' }}\n\n--\n{{ $json.body.said_by === 'person' ? $json.body.signed + '\\n' : '' }}Pennywhistle Sewing",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "eccae11b-e1b4-5d5a-92e4-d27f7cae9df2",
+      "name": "Email it to them",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        384
+      ],
+      "webhookId": "ca40e7ee-a4c1-4d06-8cb6-3766065bd27d",
+      "credentials": {
+        "smtp": {
+          "id": "counterMail00000",
+          "name": "The shop's mail server"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"taken\": true }",
+        "options": {}
+      },
+      "id": "484a3fad-bca2-50a5-ae14-e03428bdaf6a",
+      "name": "Taken",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3b2e295e-c23d-5884-b8a1-3639405b4004",
+              "leftValue": "={{ $('Answer from the counter').item.json.body.state }}",
+              "rightValue": "needs_person",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "904dc4e9-947d-5b4f-8627-61d5cbab69c6",
+      "name": "Did the assistant stop?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        720,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Pennywhistle Sewing <hello@pennywhistle.example>",
+        "toEmail": "team@pennywhistle.example",
+        "subject": "=Needs a person: {{ $('Answer from the counter').item.json.body.name.replace(/\\s+/g, ' ') }}",
+        "emailFormat": "text",
+        "text": "=The assistant stopped, and {{ $('Answer from the counter').item.json.body.name }} <{{ $('Answer from the counter').item.json.body.email }}> is waiting. This is the last thing they were told:\n\n{{ $('Answer from the counter').item.json.body.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fa90f19a-5eb5-567c-b7f1-28fc86a878c2",
+      "name": "Ask the team to take over",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        368
+      ],
+      "webhookId": "c07831ce-4cf6-453c-a4d7-3ef09896a8f3",
+      "credentials": {
+        "smtp": {
+          "id": "counterMail00000",
+          "name": "The shop's mail server"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Form on the website": {
+      "main": [
+        [
+          {
+            "node": "Hand it to the counter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hand it to the counter": {
+      "main": [
+        [
+          {
+            "node": "Say what became of it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Say what became of it": {
+      "main": [
+        [
+          {
+            "node": "Nobody answers it?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody answers it?": {
+      "main": [
+        [
+          {
+            "node": "Ask the team to look",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer from the counter": {
+      "main": [
+        [
+          {
+            "node": "Email it to them",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email it to them": {
+      "main": [
+        [
+          {
+            "node": "Taken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Taken": {
+      "main": [
+        [
+          {
+            "node": "Did the assistant stop?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did the assistant stop?": {
+      "main": [
+        [
+          {
+            "node": "Ask the team to take over",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

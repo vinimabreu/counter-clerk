@@ -103,7 +103,7 @@ export function words({ tool, arguments: a, code, message }: Step): string {
 
 /** Keeps a reference such as RF-5001 on one line. */
 export function unbroken(text: string): string {
-  return text.replace(/\b(RF|WS)-(?=\d)/g, "$1\u2011");
+  return text.replace(/\b(RF|SL|WS)-(?=\d)/g, "$1\u2011");
 }
 
 export function clock(at: string): string {
@@ -180,6 +180,13 @@ export function draft(customer: ShopCustomer): { subject: string; text: string }
     text: question ? `Hello,\n\n${question}\n\nThanks,\n${customer.name.split(" ")[0]}` : "",
   };
 }
+
+/** Somebody the shop has never heard of, so the form is not empty. */
+export const STRANGER = {
+  name: "Sam Okafor",
+  email: "sam@okafor.example",
+  text: "Hello, I want to start quilting and can spend about $700. Which machine would you pick?",
+};
 
 const SUBJECTS: Record<number, string> = {
   1: "Walking foot from order 1042",

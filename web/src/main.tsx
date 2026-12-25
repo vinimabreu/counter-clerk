@@ -2,6 +2,7 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Case } from "./Case";
 import { Chat } from "./Chat";
+import { Form } from "./Form";
 import { Mail } from "./Mail";
 import { Queue } from "./Queue";
 import "./style.css";
@@ -55,9 +56,11 @@ function Panel({ shop }: { shop: Shop }) {
       {shop.selected ? (
         <Case key={shop.selected.id} shop={shop} talk={shop.selected} opened={opened} back={back} />
       ) : (
-        <Welcome live={!shop.desk.recorded} mail={shop.desk.mail !== null} />
+        <Welcome live={!shop.desk.recorded} mail={shop.desk.mail !== null} form={shop.desk.form} />
       )}
-      {shop.way === "email" ? <Mail shop={shop} /> : <Chat shop={shop} />}
+      {shop.way === "chat" && <Chat shop={shop} />}
+      {shop.way === "email" && <Mail shop={shop} />}
+      {shop.way === "form" && <Form shop={shop} />}
       <div className="tabs">
         <button type="button" aria-pressed={side === "customer"} onClick={() => setSide("customer")}>
           Customer

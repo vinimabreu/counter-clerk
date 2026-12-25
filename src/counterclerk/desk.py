@@ -72,6 +72,8 @@ class Queue(BaseModel):
     """While the assistant cannot answer live, the questions it has a recording for."""
     mail: str | None
     """The address a customer can write to, when there is a mailbox."""
+    form: bool
+    """Whether the page has a form of the shop's website, which goes through a workflow."""
     numbers: Numbers
     requests: list[Request]
     conversations: list[Talk]
@@ -115,7 +117,12 @@ class Desk:
         self._payments = payments
 
     async def queue(
-        self, workspace: UUID, recorded: list[str] | None = None, mail: str | None = None
+        self,
+        workspace: UUID,
+        recorded: list[str] | None = None,
+        mail: str | None = None,
+        *,
+        form: bool = False,
     ) -> Queue:
         async with in_shop(self._pool, workspace) as (conn, today):
             requests = await _requests(conn, "a.status = 'pending'")
@@ -140,6 +147,7 @@ class Desk:
             today=today,
             recorded=recorded,
             mail=mail,
+            form=form,
             numbers=numbers,
             requests=requests,
             conversations=conversations,

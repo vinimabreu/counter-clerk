@@ -57,7 +57,7 @@ const talk = (conversation: string, state: State): Talk => ({
 const desk = (conversations: Talk[], requests: Request[] = []): Queue => ({
   today: "2027-01-12",
   recorded: null,
-  mail: null,
+  mail: null, form: false,
   numbers: { conversations: 0, assistant_alone: 0, refunded: "$0.00", model_usd: 0 },
   requests,
   conversations,

@@ -1,40 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { CustomerSide } from "./CustomerSide";
-import { AboutThisDemo, Sources } from "./parts";
-import { arrived, clock, draft, unbroken } from "./story";
+import { AboutThisDemo, Letters } from "./parts";
+import { arrived, draft } from "./story";
 import type { Shop } from "./useShop";
 
 /** The customer's own mail program. It shows an answer once the shop's email has been sent. */
 export function Mail({ shop }: { shop: Shop }) {
   const talk = shop.mine;
-  const lines = arrived(talk?.messages ?? []);
+  const letters = arrived(talk?.messages ?? []).length;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight });
-  }, [talk?.id, lines.length]);
+  }, [talk?.id, letters]);
   return (
     <CustomerSide shop={shop} title="Mail">
       <div className="chat" ref={box}>
         {talk ? (
           <>
             <h3>{talk.subject}</h3>
-            <div role="log" aria-label="Your emails with the shop">
-              {lines.map((line) => (
-                <article key={line.seq} className="letter">
-                  <p>
-                    <b>{line.author === "customer" ? "You" : "Pennywhistle Sewing"}</b>
-                    <time>{clock(line.at)}</time>
-                  </p>
-                  <div>{unbroken(line.body)}</div>
-                  <Sources sources={line.sources} />
-                </article>
-              ))}
-            </div>
-            {lines.at(-1)?.author === "customer" && (
-              <p className="aside" role="status">
-                Sent. The answer will come as an email.
-              </p>
-            )}
+            <Letters label="Your emails with the shop" lines={talk.messages} />
           </>
         ) : (
           <>

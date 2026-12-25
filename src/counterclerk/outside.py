@@ -19,6 +19,8 @@ from counterclerk.rounds import NotNow, Refused, Rounds, Unreachable
 
 EVERY_SECONDS = 2
 TIMEOUT = 20
+TAKEN = {"taken": True}
+"""What the workflow says once an answer is on its way to the customer, and not before."""
 
 type Handle = Annotated[
     str, StringConstraints(min_length=1, max_length=200, pattern=r"^[\x21-\x7e]+$")
@@ -32,6 +34,8 @@ class OutsideSettings(BaseModel):
     """Where it listens for answers."""
     url_key: str
     """What we show it there."""
+    form: str = ""
+    """Where it listens for the form on the demo's own page. Empty: the page has none."""
 
     @model_validator(mode="after")
     def _makes_sense(self) -> Self:
@@ -39,9 +43,10 @@ class OutsideSettings(BaseModel):
         check_secret(self.url_key)
         if self.key == self.url_key:
             raise ValueError("OUTSIDE_KEY and OUTSIDE_URL_KEY open different doors")
-        parts = urlsplit(self.url)
-        if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise ValueError("OUTSIDE_URL is a whole address, with http:// or https://")
+        for name, address in (("OUTSIDE_URL", self.url), ("OUTSIDE_FORM", self.form or self.url)):
+            parts = urlsplit(address)
+            if parts.scheme not in ("http", "https") or not parts.hostname:
+                raise ValueError(f"{name} is a whole address, with http:// or https://")
         return self
 
 
@@ -136,6 +141,16 @@ class Outside:
     def knows(self, header: str | None) -> bool:
         return hmac.compare_digest((header or "").encode(), f"Bearer {self._settings.key}".encode())
 
+    async def fill_in(self, shop: UUID, enquiry: Enquiry) -> Any:
+        """Stands in for the form on the shop's website. That one knows the workflow, not us."""
+        try:
+            reply = await self._http.post(
+                self._settings.form, json={"shop": str(shop), **enquiry.model_dump()}
+            )
+            return reply.json()
+        except (httpx2.TransportError, ValueError) as error:
+            raise Unreachable(f"the workflow: {error or type(error).__name__}") from error
+
     async def deliver(self) -> None:
         async with self._pool.connection() as conn:
             cursor = await conn.execute("select * from shop.untold_enquiries()")
@@ -191,15 +206,15 @@ class Outside:
             reply = await self._http.post(self._settings.url, json=answer.model_dump(mode="json"))
         except httpx2.TransportError as error:
             raise Unreachable(f"the workflow: {error or type(error).__name__}") from error
-        if reply.is_success:
-            return
         said = f"the workflow answered {reply.status_code}"
         if reply.status_code in (400, 413, 422):
             raise Refused(said)
         if reply.status_code >= 500:
             raise NotNow(said)
-        # Not listening, or not to us. The next answer would hear the same.
-        raise Unreachable(said)
+        # n8n says 200 to everything while it starts, so only the workflow's own word counts.
+        # Without it nobody is listening, or not to us, and the next answer would hear the same.
+        if "application/json" not in reply.headers.get("content-type", "") or reply.json() != TAKEN:
+            raise Unreachable(f"{said}, and not that it took it")
 
 
 async def take(conn: Conn, workspace: UUID, enquiry: Enquiry) -> Taken:

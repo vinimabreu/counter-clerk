@@ -19,7 +19,7 @@ from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Path, Respo
 from fastapi import Request as HttpRequest
 from fastapi.responses import JSONResponse, PlainTextResponse
 from psycopg import errors
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, ValidationError
 
 from counterclerk import cited, crm, outside, transcript
 from counterclerk.agent import Agent
@@ -57,6 +57,7 @@ SHOPS_AT_ONCE = 2000
 # the people in one office share an address, and none of them should find the door closed.
 LIVE_SHOPS_PER_ADDRESS = 3
 AUDIENCE = "counter-clerk-visit"
+NO_FORM = "The form is not answering. Try again in a moment."
 PANEL = pathlib.Path(__file__).parents[2] / "web" / "dist"
 
 Text = Annotated[
@@ -180,6 +181,8 @@ class Conversation(BaseModel):
     customer: ShopCustomer
     channel: transcript.Channel
     subject: str | None
+    enquiry: str | None
+    """What the workflow calls it, when it came through one."""
     state: transcript.State
     summary: str | None
     working: bool
@@ -221,6 +224,7 @@ def create_app(
         post = post or Mailbox(mail.address, mail.password, mail.imap, mail.smtp)
         mailroom = Mailroom(pool, worker, mail, post)
     door = Outside(pool, settings.outside, transport) if settings.outside else None
+    has_form = bool(settings.outside and settings.outside.form)
     hubspot = HubSpot(settings.hubspot_key, transport) if settings.hubspot_key else None
     records = crm.Crm(pool, hubspot) if hubspot else None
     others = [other for other in (mailroom, door, records) if other]
@@ -378,11 +382,24 @@ def create_app(
             worker.answer(Identity(shop, taken.customer, taken.conversation))
             return Enquired(conversation=taken.conversation, state=taken.state)
 
+    if door and has_form:
+
+        @app.post("/api/form", status_code=202)
+        async def fill_in(visit: Visit, filled: outside.Enquiry) -> Enquired:
+            """Stands in for the form on the shop's website. Only the demo has it."""
+            async with in_shop(pool, visit) as (conn, _):
+                await _count(conn, "message", MESSAGES_PER_VISIT, by=0)
+            try:
+                return Enquired.model_validate(await door.fill_in(visit, filled))
+            except (Unreachable, ValidationError) as error:
+                raise HTTPException(503, NO_FORM) from error
+
     @app.get("/api/conversations/{conversation}")
     async def read(visit: Visit, conversation: UUID) -> Conversation:
         async with in_shop(pool, visit) as (conn, _):
             cursor = await conn.execute(
-                "select customer_id, channel, subject, state, turn_id is not null as working,"
+                "select customer_id, channel, subject, enquiry, state,"
+                " turn_id is not null as working,"
                 " handoff_summary as summary, spend.of_conversation(id) as micros"
                 " from shop.conversations where id = %s",
                 (conversation,),
@@ -420,6 +437,7 @@ def create_app(
             customer=customer,
             channel=about["channel"],
             subject=about["subject"],
+            enquiry=about["enquiry"],
             summary=about["summary"],
             requests=requests,
             crm=in_crm,
@@ -434,7 +452,9 @@ def create_app(
     async def queue(visit: Visit) -> Queue:
         live = await meter.has_room(visit)
         address = mailroom.address_of(visit) if mailroom else None
-        return await desk.queue(visit, None if live else recordings.questions, address)
+        return await desk.queue(
+            visit, None if live else recordings.questions, address, form=has_form
+        )
 
     @app.post("/api/desk/requests/{ref}")
     async def decide(visit: Visit, ref: Ref, decided: Decided) -> dict[str, bool]:
@@ -484,10 +504,11 @@ def _visitor(request: HttpRequest, settings: Settings) -> str | None:
     return hmac.new(settings.session_secret.encode(), said.encode(), hashlib.sha256).hexdigest()
 
 
-async def _count(conn: Conn, what: str, most: int) -> None:
+async def _count(conn: Conn, what: str, most: int, *, by: int = 1) -> None:
     cursor = await conn.execute(
-        "update shop.counters set value = value + 1 where name = %s and value < %s returning value",
-        (what, most),
+        "update shop.counters set value = value + %s where name = %s and value < %s"
+        " returning value",
+        (by, what, most),
     )
     if await cursor.fetchone() is None:
         raise HTTPException(429, f"This visit had its {most} {what}s.")
@@ -572,7 +593,10 @@ def from_env() -> FastAPI:
         if env.get("MAIL_ADDRESS")
         else None,
         outside=OutsideSettings(
-            key=env["OUTSIDE_KEY"], url=env["OUTSIDE_URL"], url_key=env["OUTSIDE_URL_KEY"]
+            key=env["OUTSIDE_KEY"],
+            url=env["OUTSIDE_URL"],
+            url_key=env["OUTSIDE_URL_KEY"],
+            form=env.get("OUTSIDE_FORM", ""),
         )
         if env.get("OUTSIDE_URL")
         else None,

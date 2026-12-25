@@ -50,8 +50,9 @@ export interface Shop {
   customers: ShopCustomer[];
   desk: Queue;
   me: ShopCustomer;
-  /** How this customer writes to the shop at the moment. */
+  /** How this customer writes to the shop at the moment, and how else they could. */
   way: Way;
+  ways: Way[];
   mine: Conversation | null;
   selected: Conversation | null;
   /** Why the last thing somebody tried was refused, until they try something else. */
@@ -63,19 +64,41 @@ export interface Shop {
   select(conversation: string): void;
   say(text: string): Promise<boolean>;
   mail(text: string, subject?: string): Promise<boolean>;
+  fillIn(form: Enquiry): Promise<boolean>;
+  /** Put an empty form in front of the visitor, with the last one still at the shop. */
+  anotherForm(): void;
   decide(conversation: string, ref: number, decision: "approve" | "reject"): Promise<boolean>;
   take(conversation: string): Promise<boolean>;
   reply(conversation: string, text: string): Promise<boolean>;
   close(conversation: string): Promise<boolean>;
 }
 
-export type Way = Extract<Channel, "chat" | "email">;
+export type Way = "chat" | "email" | "form";
+
+export interface Enquiry {
+  enquiry: string;
+  message: string;
+  name: string;
+  email: string;
+  text: string;
+}
 
 const STAFF = "Rosa";
 
-function openTalk(desk: Queue, customer: number | null, way: Way): Talk | undefined {
+interface Writer {
+  me: number | null;
+  way: Way;
+  /** The enquiries that are behind a fresh form. */
+  done: string[];
+}
+
+function openTalk(desk: Queue, { me, way, done }: Writer): Talk | undefined {
+  const channel: Channel = way === "form" ? "n8n" : way;
   return desk.conversations.find(
-    (t) => t.customer_id === customer && t.channel === way && t.state !== "closed",
+    (t) =>
+      t.channel === channel &&
+      t.state !== "closed" &&
+      (way === "form" ? !done.includes(t.conversation) : t.customer_id === me),
   );
 }
 
@@ -94,13 +117,15 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
   const [read, setRead] = useState<Record<string, Conversation>>({});
   const [me, setMe] = useState<number | null>(null);
   const [way, setWay] = useState<Way>("chat");
+  const [done, setDone] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<"silent" | "closed" | null>(null);
   // What the next look at the shop should bring, readable before React draws again.
-  const wanted = useRef<{ me: number | null; way: Way; picked: string | null }>({
+  const wanted = useRef<Writer & { picked: string | null }>({
     me: null,
     way: "chat",
+    done: [],
     picked: null,
   });
   const looks = useRef({ started: 0, shown: 0 });
@@ -111,7 +136,7 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
     try {
       const now = await api<Queue>("desk");
       const ids = new Set([
-        openTalk(now, wanted.current.me, wanted.current.way)?.conversation,
+        openTalk(now, wanted.current)?.conversation,
         wanted.current.picked ?? mostUrgent(now),
       ]);
       const found = await Promise.all(
@@ -190,13 +215,14 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
   if (trouble === "closed") return "closed";
   const person = customers?.find((c) => c.id === me);
   if (!customers || !desk || !person) return trouble ?? "opening";
-  const mine = openTalk(desk, me, way)?.conversation;
+  const mine = openTalk(desk, { me, way, done })?.conversation;
   const shown = picked ?? mostUrgent(desk);
   return {
     customers,
     desk,
     me: person,
     way,
+    ways: ["chat", ...(desk.mail ? ["email" as const] : []), ...(desk.form ? ["form" as const] : [])],
     mine: (mine && read[mine]) || null,
     selected: (shown && read[shown]) || null,
     problem,
@@ -223,6 +249,12 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
       }),
     mail: (text, subject) =>
       attempt(() => api("mail", { customer_id: me, text, subject, answering: mine })),
+    fillIn: (form) => attempt(() => api("form", form)),
+    anotherForm: () => {
+      wanted.current.done = desk.conversations.map((t) => t.conversation);
+      setDone(wanted.current.done);
+      void look();
+    },
     decide: (id, ref, decision) =>
       at(id, () => api(`desk/requests/${ref}`, { decision, by: STAFF })),
     take: (id) => at(id, () => api(`desk/conversations/${id}/take`, {})),

@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
-import type { Source } from "./types";
+import { arrived, clock, unbroken } from "./story";
+import type { Line, Source } from "./types";
 
 /** A field that keeps its text until it was really sent. */
 export function Write(props: {
@@ -70,6 +71,32 @@ export function Sources({ sources }: { sources: Source[] }) {
       ))}
     </details>
   ));
+}
+
+/** A conversation by email, as the customer has it: an answer is there once it was sent. */
+export function Letters({ label, lines }: { label: string; lines: Line[] }) {
+  const letters = arrived(lines);
+  return (
+    <>
+      <div role="log" aria-label={label}>
+        {letters.map((line) => (
+          <article key={line.seq} className="letter">
+            <p>
+              <b>{line.author === "customer" ? "You" : "Pennywhistle Sewing"}</b>
+              <time>{clock(line.at)}</time>
+            </p>
+            <div>{unbroken(line.body)}</div>
+            <Sources sources={line.sources} />
+          </article>
+        ))}
+      </div>
+      {letters.at(-1)?.author === "customer" && (
+        <p className="aside" role="status">
+          Sent. The answer will come as an email.
+        </p>
+      )}
+    </>
+  );
 }
 
 /** On a narrow screen the welcome page is on the other tab, and this has to be read before typing. */

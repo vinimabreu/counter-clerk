@@ -2,7 +2,7 @@
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from typing import Any
 
 import httpx2
@@ -132,6 +132,7 @@ class Workflow:
     """Something like n8n, listening at one address."""
 
     URL = "https://flows.example/webhook/answers"
+    FORM = "https://flows.example/webhook/enquiry"
     KEY = "what-we-show-them-" + "y" * 20
 
     def __init__(self) -> None:
@@ -141,12 +142,14 @@ class Workflow:
         """What it answers to an enquiry of that name, until somebody takes it out."""
         self.loses_the_answer = False
         self.meanwhile: Callable[[], None] | None = None
+        self.counter: Callable[..., Coroutine[None, None, httpx2.Response]] | None = None
+        """Where it takes what somebody writes in the form."""
 
-    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+    async def __call__(self, request: httpx2.Request) -> httpx2.Response:
         if self.meanwhile:
             meanwhile, self.meanwhile = self.meanwhile, None
             meanwhile()
-        assert str(request.url) == self.URL, "somewhere we were never told to go"
+        assert str(request.url) in (self.URL, self.FORM), "somewhere we were never told to go"
         assert request.headers["authorization"] == f"Bearer {self.KEY}"
         answer = json.loads(request.content)
         self.asked.append(answer["enquiry"])
@@ -154,8 +157,11 @@ class Workflow:
             if isinstance(first, Exception):
                 raise first
             return first
+        if str(request.url) == self.FORM:
+            assert self.counter
+            return await self.counter(**answer)
         self.told.append(answer)
         if self.loses_the_answer:
             self.loses_the_answer = False
             raise httpx2.ReadTimeout("the line went dead")
-        return httpx2.Response(200, json={"message": "Workflow was started"})
+        return httpx2.Response(200, json={"taken": True})

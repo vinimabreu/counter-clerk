@@ -9,6 +9,7 @@ export interface Conversation {
   customer: ShopCustomer;
   channel: Channel;
   subject: string | null;
+  enquiry: string | null;
   state: State;
   summary: string | null;
   working: boolean;
@@ -52,6 +53,7 @@ export interface Queue {
   today: string;
   recorded: string[] | null;
   mail: string | null;
+  form: boolean;
   numbers: Numbers;
   requests: Request[];
   conversations: Talk[];

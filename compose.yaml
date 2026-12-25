@@ -97,6 +97,7 @@ services:
       OUTSIDE_KEY: ${OUTSIDE_KEY:-}
       OUTSIDE_URL: ${OUTSIDE_URL:-}
       OUTSIDE_URL_KEY: ${OUTSIDE_URL_KEY:-}
+      OUTSIDE_FORM: ${OUTSIDE_FORM:-}
     healthcheck:
       <<: *until-healthy
       test: [CMD, python, -c, 'import urllib.request as u; u.urlopen("http://127.0.0.1:8000/health", timeout=2)']
@@ -104,6 +105,39 @@ services:
       tools: {condition: service_healthy}
     networks: [inside, default]
     ports: ["127.0.0.1:${PORT:-8000}:8000"]
+    restart: unless-stopped
+
+  # Only with COMPOSE_PROFILES=n8n. It holds the key to every shop and has no users of its own, so it
+  # has no port: the form reaches it through the API. It forgets everything when it stops, and starts
+  # from the workflow in the repository.
+  n8n:
+    profiles: [n8n]
+    image: n8nio/n8n:2.44.6@sha256:d02752c6ab446ae9db8deec2f9cc887c378f77cdcad31650814df936b7386dfb
+    entrypoint: [tini, --, sh, /flows/start.sh]
+    environment:
+      OUTSIDE_KEY: ${OUTSIDE_KEY:-}
+      OUTSIDE_URL_KEY: ${OUTSIDE_URL_KEY:-}
+      MAIL_HOST: mail
+      MAIL_PORT: "3025"
+      N8N_DISABLE_UI: "true"
+      N8N_PUBLIC_API_DISABLED: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_PRUNE_HARD_DELETE_INTERVAL: "1"  # Minutes. Until then they are only marked.
+    volumes: ["./n8n:/flows:ro"]
+    read_only: true
+    tmpfs: [/tmp, "/home/node:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      <<: *until-healthy
+      # Its own health page is fine before the workflow is. This is the workflow, asking for a key.
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:5678/webhook/answers", {method: "POST"}).then(r => process.exit(r.status === 403 ? 0 : 1), () => process.exit(1))']
+    networks: [inside]
     restart: unless-stopped
 
 networks:

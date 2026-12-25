@@ -1,7 +1,7 @@
 import { Row } from "./Case";
 
 /** The counter before anybody has written: what this is, and what to try. */
-export function Welcome({ live, mail }: { live: boolean; mail: boolean }) {
+export function Welcome({ live, mail, form }: { live: boolean; mail: boolean; form: boolean }) {
   return (
     <article className="case welcome" aria-labelledby="welcome">
       <div className="paper">
@@ -14,6 +14,11 @@ export function Welcome({ live, mail }: { live: boolean; mail: boolean }) {
           <Row name="To try it">Be Dana, ask for the refund, then approve it here.</Row>
           {mail && (
             <Row name="By email">Switch the customer to Email. It lands in the same list.</Row>
+          )}
+          {form && (
+            <Row name="By web form">
+              Switch to Form. An n8n workflow brings it in, and emails the answer back.
+            </Row>
           )}
           <Row name="The assistant">
             {live

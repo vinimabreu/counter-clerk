@@ -3,8 +3,8 @@
 An AI agent that works a shop counter: it looks up orders, books repairs and queues refunds for a
 person to approve.
 
-**In progress.** The shop, the tools, the agent, the panel, the machine manuals, email and what a
-public address needs all work. Next comes a CRM.
+**In progress.** The shop, the tools, the agent, the panel, the machine manuals, email, a web form
+through n8n and what a public address needs all work. Next comes a CRM.
 
 The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it.
 
@@ -127,6 +127,28 @@ of chats.
 
 It has not met a real mailbox yet. It signs in with a password over TLS, which Microsoft 365 no
 longer takes for IMAP: that needs OAuth, and it is not written.
+
+## The web form and n8n
+
+The shop's website has a contact form, and an [n8n](https://n8n.io) workflow is what connects it. The
+workflow in [`n8n/enquiries.json`](n8n/enquiries.json) brings each form to the same counter, emails
+the customer what the shop says, and writes to the team when a person has to look.
+
+- **An answer has arrived when the workflow says so, after the email has left.** A plain 200 is not
+  enough: while it starts, n8n says 200 to everything, and an answer sent in that moment would be
+  lost. Until the word comes, the answer waits in the database and is sent again.
+- **A form proves nothing about who filled it in.** With the address of somebody who has orders or a
+  bench visit, the assistant says nothing and a person takes it. A new address is a new customer.
+- **The same form twice is one enquiry.** The page names each message, and trying again keeps the
+  name. The other way around, if n8n stops between the email and its word to us, the customer gets
+  that email twice.
+- **Nobody outside talks to n8n.** It holds the key to every shop, so it has no port, no editor and
+  no way to the internet. The page's form reaches it through the API, after the limit of the visit.
+- **It keeps nothing.** It starts from the file in the repository each time, and what a run carried,
+  one that failed too, is erased within a minute.
+
+It is off until `.env` asks for it: two keys and the three lines it shows for `docker compose`. To see
+or change the workflow, import that file into any n8n 2.44 and give its three credentials a value.
 
 ## What it can spend
 

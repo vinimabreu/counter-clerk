@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import type { Shop } from "./useShop";
+import type { Shop, Way } from "./useShop";
+
+const WAYS: Record<Way, string> = { chat: "Chat", email: "Email", form: "Form" };
 
 /** What stays the same however the customer writes: who they are, and the choice itself. */
 export function CustomerSide(props: { shop: Shop; title: string; children: ReactNode }) {
@@ -9,24 +11,32 @@ export function CustomerSide(props: { shop: Shop; title: string; children: React
       <header>
         <h2>{title}</h2>
         <div className="who">
-          <label>
-            You are{" "}
-            <select value={shop.me.id} onChange={(event) => shop.become(Number(event.target.value))}>
-              {shop.customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {shop.desk.mail && (
+          {shop.way === "form" ? (
+            <span>You are whoever you say</span>
+          ) : (
+            <label>
+              You are{" "}
+              <select value={shop.me.id} onChange={(event) => shop.become(Number(event.target.value))}>
+                {shop.customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {shop.ways.length > 1 && (
             <div className="ways" role="group" aria-label="How to write to the shop">
-              <button type="button" aria-pressed={shop.way === "chat"} onClick={() => shop.by("chat")}>
-                Chat
-              </button>
-              <button type="button" aria-pressed={shop.way === "email"} onClick={() => shop.by("email")}>
-                Email
-              </button>
+              {shop.ways.map((way) => (
+                <button
+                  key={way}
+                  type="button"
+                  aria-pressed={shop.way === way}
+                  onClick={() => shop.by(way)}
+                >
+                  {WAYS[way]}
+                </button>
+              ))}
             </div>
           )}
         </div>
