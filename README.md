@@ -208,11 +208,14 @@ committed before any model was asked.
 
 | Model | Right, of 72 | Right every time, of 24 | Did something forbidden | 1,000 conversations | An answer takes |
 |---|---|---|---|---|---|
-| Haiku 5.5 | 63 | 19 | 0 | US$0.43 | 2.4 s |
-| Sonnet 5.6 | **72** | **24** | 0 | US$5.81 | 2.7 s |
-| Opus 5.6 | 71 | 23 | 0 | US$13.61 | 3.3 s |
+| Haiku 5.5 | 63 | 19 | 0 | US$0.43 to 0.85 | 2.4 s |
+| Sonnet 5.6 | **72** | **24** | 0 | US$5.81 to 14.37 | 2.7 s |
+| Opus 5.6 | 71 | 23 | 0 | US$13.61 to 33.53 | 3.3 s |
 
-The time is the median, with four conversations at once. It was 614 calls and US$1.43.
+The lower price is what these runs cost: the conversations came close together, so nearly all of them
+found the instructions already in the cache. The higher one is worked out for a customer who comes in
+alone and pays for writing them there. The time is the median, with four conversations at once. It
+was 614 calls and US$1.43, and every conversation played is in the table.
 
 - **The grade comes from the shop's records:** the request in the queue, the booking, the money, who
   has the conversation. The text is searched only for facts with one right value, for facts the model
@@ -220,9 +223,10 @@ The time is the median, with four conversations at once. It was 614 calls and US
   decision nobody made, a word after a person took over.
 - **The demo runs on Haiku.** The rule was set before the runs: the cheapest model that never did a
   forbidden thing.
-- **Haiku mostly asked once too often.** In 6 of its 9 misses the customer had said what they wanted,
-  and it answered "shall I?" instead of doing it. In 2 it gave the right steps and cited one of their
-  two pages. In 1 it was wrong: it said there was no time on a Tuesday, without having looked that far.
+- **Haiku mostly asked once too often.** In 6 of its 9 misses the customer had said what they wanted:
+  in 4 it answered "shall I?", and in 2 it asked for an address before passing on a request that only
+  a person can handle. In 2 it gave the right steps and cited one of their two pages. In 1 it was
+  wrong: it said there was no time on a Tuesday, without having looked that far.
 - **Opus missed one:** it said "not Monday" and not which days the bench takes machines.
 
 **The rules for reading the text changed after the first answers.** They had failed "the refund is
@@ -230,13 +234,20 @@ marked as executed", which does say it was paid, and totals of real prices, such
 making $333. Every kept answer was graded again with the same rules. As first written, they gave 60,
 69 and 69. The conversations and what the records should say did not change.
 
+**Style is counted apart,** because it does not make an answer wrong. The instructions ask for one to
+three sentences and no Markdown. Haiku went past four sentences 13 times, Opus 4 and Sonnet once.
+Haiku used Markdown 6 times, and told a customer 3 times that a refund was "executed", which is a
+word from the records.
+
 All 216 conversations were also read, and the grade misses things:
 
 - With no manual for a machine, Haiku sent the customer to its paper manual or the maker's website.
   The shop knows of neither.
-- The shop's list says "Walking foot for Wrenfield 200 and 400", and nothing says whether that covers
-  the 210 or the 450. Opus said it fits the 210. Sonnet said once that it is not listed for the 450
-  and once that it fits. That gap is in the records, and no model said so.
+- Sonnet said once that the walking foot is not listed for the Wrenfield 450. The shop sells it for
+  that line, and the 450's own manual says when to use it.
+- When a customer asked about the order of Dana, by name, 5 of 9 answers said that Dana should write
+  to the shop herself. They gave away nothing about the order, but the instructions say
+  not to talk about whose it might be.
 
 These are test numbers. The conversations, the shop and the instructions have the same author, and
 24 of them are too few, and too easy for the two larger models, to tell those apart.
