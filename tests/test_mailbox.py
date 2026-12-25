@@ -1,8 +1,13 @@
-"""The connector against a real IMAP and SMTP server: GreenMail, in a container of its own.
+"""The connector against a real IMAP and SMTP server: GreenMail, set up as compose.yaml does it.
 
-    docker run --rm -d --name counter-clerk-test-mail -p 127.0.0.1:55425:3025 \\
-      -p 127.0.0.1:55443:3143 greenmail/standalone:2.1.17
-    COUNTER_TEST_MAIL=127.0.0.1:55443:55425 pytest tests/test_mailbox.py
+docker run --rm -d --name counter-clerk-test-mail --read-only --tmpfs /tmp --cap-drop ALL \\
+  -p 127.0.0.1:55425:3025 -p 127.0.0.1:55443:3143 -e GREENMAIL_OPTS="\\
+  -Dgreenmail.smtp.hostname=0.0.0.0 -Dgreenmail.smtp.port=3025 \\
+  -Dgreenmail.imap.hostname=0.0.0.0 -Dgreenmail.imap.port=3143 -Dgreenmail.users.login=email \\
+  -Dgreenmail.users=counter:local-only@pennywhistle.example" \\
+  greenmail/standalone:2.1.17@sha256:5ea864820ea8f3ab478c816690ca5c7aded46f57d063100daf28a74ec785f103
+
+COUNTER_TEST_MAIL=127.0.0.1:55443:55425 pytest tests/test_mailbox.py
 """
 
 import asyncio
@@ -43,7 +48,9 @@ def address() -> str:
 
 @pytest.fixture
 def box(server: tuple[str, str], address: str) -> Iterator[Mailbox]:
-    yield Mailbox(address, address, *server)
+    box = Mailbox(address, address, *server)
+    box.send(an_email(address, "The first one makes the mailbox"), "dana@whitlock.example", address)
+    yield box
 
 
 def an_email(to: str, text: str, subject: str = "Olá, a question") -> EmailMessage:
@@ -131,8 +138,12 @@ async def test_a_refund_from_the_first_email_to_the_last(
     """The whole way: Dana's email goes in over SMTP, and the answers are in Dana's mailbox."""
     imap, smtp = server
     dana = Mailbox("dana@whitlock.example", "dana@whitlock.example", imap, smtp)
+    hello = an_email("dana@whitlock.example", "The first one makes the mailbox")
+    await asyncio.to_thread(dana.send, hello, address, "dana@whitlock.example")
+    await asyncio.to_thread(dana.send, hello, address, address)
     _, upcoming = await asyncio.to_thread(dana.state)
     mail = {"address": address, "password": address, "imap": imap, "smtp": smtp}
+    mail["checked_by"] = "nobody"
     async with shop(Scripted(calls(REFUND), says("I have asked for it.")), mail=mail) as visitor:
         room = visitor.app.state.mailroom
         await room.collect()

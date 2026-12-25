@@ -34,7 +34,7 @@ from counterclerk.desk import (
     SandboxPayments,
 )
 from counterclerk.identity import Identity, check_secret
-from counterclerk.mailbox import Mailbox, Post, Refused, Unreachable
+from counterclerk.mailbox import Mailbox, NotNow, Post, Refused, Unreachable
 from counterclerk.mailroom import Mailroom, MailSettings
 from counterclerk.model import Claude, Model
 from counterclerk.panel import ApiIsNotKept, Panel
@@ -331,7 +331,7 @@ def create_app(
                 )
             except LookupError as error:
                 raise HTTPException(404, "No such customer or conversation.") from error
-            except (Unreachable, Refused) as error:
+            except (Unreachable, NotNow, Refused) as error:
                 raise HTTPException(503, "The mail server is not answering.") from error
             return {"ok": True}
 
@@ -514,7 +514,7 @@ def from_env() -> FastAPI:
             imap=env["MAIL_IMAP"],
             smtp=env["MAIL_SMTP"],
             shop=UUID(env["MAIL_SHOP"]) if env.get("MAIL_SHOP") else None,
-            checked_by=env.get("MAIL_CHECKED_BY") or None,
+            checked_by=env["MAIL_CHECKED_BY"],
             every_seconds=float(env.get("MAIL_EVERY_SECONDS") or 2),
         )
         if env.get("MAIL_ADDRESS")

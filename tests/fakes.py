@@ -105,6 +105,7 @@ class Postbox:
         self.starred: list[int] = []
         self.sent: list[tuple[EmailMessage, str, str]] = []
         self.trouble: Exception | None = None
+        self.turns_down: dict[str, Exception] = {}
         self.loses_the_answer = False
 
     def arrives(self, raw: bytes, at: datetime | None = None) -> None:
@@ -125,6 +126,8 @@ class Postbox:
     def send(self, message: EmailMessage, sender: str, to: str) -> None:
         if self.trouble:
             raise self.trouble
+        if to in self.turns_down:
+            raise self.turns_down[to]
         if to == self.address:
             self.arrives(message.as_bytes())
         else:

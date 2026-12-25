@@ -687,6 +687,7 @@ button:disabled {
 }
 
 .compose input {
+  min-height: 24px;
   font-weight: 600;
 }
 

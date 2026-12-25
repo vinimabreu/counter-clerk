@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { CustomerSide } from "./CustomerSide";
-import { Act, Sources, Write } from "./parts";
+import { AboutThisDemo, Act, Sources, Write } from "./parts";
 import { openers, unbroken } from "./story";
 import type { Shop } from "./useShop";
 
@@ -49,13 +49,7 @@ export function Chat({ shop }: { shop: Shop }) {
                 {text}
               </Act>
             ))}
-            {!shop.desk.conversations.length && (
-              <p className="aside narrow">
-                This is a demo, and the shop is fictional. You are the customer here, and the shop
-                on the other tab. Claude writes the answers, so what you type goes to Anthropic:
-                leave personal details out. Your copy is erased after a day.
-              </p>
-            )}
+            {!shop.desk.conversations.length && <AboutThisDemo />}
           </div>
         )}
       </div>

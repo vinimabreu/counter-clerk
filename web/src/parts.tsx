@@ -71,3 +71,14 @@ export function Sources({ sources }: { sources: Source[] }) {
     </details>
   ));
 }
+
+/** On a narrow screen the welcome page is on the other tab, and this has to be read before typing. */
+export function AboutThisDemo() {
+  return (
+    <p className="aside narrow">
+      This is a demo, and the shop is fictional. You are the customer here, and the shop on the
+      other tab. Claude writes the answers, so what you type goes to Anthropic: leave personal
+      details out. Your copy is erased after a day.
+    </p>
+  );
+}

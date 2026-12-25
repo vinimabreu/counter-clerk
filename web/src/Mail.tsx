@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CustomerSide } from "./CustomerSide";
-import { Sources } from "./parts";
+import { AboutThisDemo, Sources } from "./parts";
 import { arrived, clock, draft, unbroken } from "./story";
 import type { Shop } from "./useShop";
 
@@ -37,11 +37,14 @@ export function Mail({ shop }: { shop: Shop }) {
             )}
           </>
         ) : (
-          <p className="aside">
-            {shop.desk.recorded
-              ? "The assistant has no live answers left for today, so an email goes to a person, which is you."
-              : "This goes through a real mail server that reaches nobody outside this demo. The assistant reads it and answers by email."}
-          </p>
+          <>
+            <p className="aside">
+              {shop.desk.recorded
+                ? "The assistant has no live answers left for today, so an email goes to a person, which is you."
+                : "This goes through a real mail server that reaches nobody outside this demo. The assistant reads it and answers by email."}
+            </p>
+            {!shop.desk.conversations.length && <AboutThisDemo />}
+          </>
         )}
       </div>
       <Compose key={`${shop.me.id} ${talk?.id}`} shop={shop} />

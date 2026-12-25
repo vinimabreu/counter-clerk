@@ -27,6 +27,10 @@ class Unreachable(Exception):
     """The mail server did not answer, or not with sense. Worth trying again later."""
 
 
+class NotNow(Exception):
+    """The mail server is there, and does not take this one email at the moment."""
+
+
 class Refused(Exception):
     """The mail server will not take this email, now or later."""
 
@@ -88,10 +92,10 @@ class Mailbox:
                     server.quit()
         except smtplib.SMTPRecipientsRefused as error:
             code, reason = error.recipients[to]
-            raise (Refused if code >= 500 else Unreachable)(f"{code} {reason!r}") from error
-        except smtplib.SMTPDataError as error:
+            raise (Refused if code >= 500 else NotNow)(f"{code} {reason!r}") from error
+        except (smtplib.SMTPSenderRefused, smtplib.SMTPDataError) as error:
             refused = error.smtp_code >= 500
-            raise (Refused if refused else Unreachable)(str(error)) from error
+            raise (Refused if refused else NotNow)(str(error)) from error
         except (OSError, smtplib.SMTPException) as error:
             raise Unreachable(f"SMTP: {error!r}") from error
 

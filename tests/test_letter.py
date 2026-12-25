@@ -319,6 +319,7 @@ def test_nor_with_quotes_in_quotes_or_a_crowd_of_senders() -> None:
     started = time.perf_counter()
     deep = letter.read(raw("Subject: x", "<blockquote>a" * 15_000, "text/html"), None)
     assert len(deep.whole) < 1_000_000
-    crowd = letter.read(raw(f"From: {'a@b.example,' * 15_000}\nSubject: x"), None)
-    assert (crowd.sender, crowd.subject) == (None, "x")
+    crowd = raw(f"From: {'a@b.example,' * 15_000}\nSubject: x")
+    assert letter.parse(crowd)["From"] is None
+    assert (letter.read(crowd, None).sender, letter.read(crowd, None).subject) == (None, "x")
     assert time.perf_counter() - started < 2

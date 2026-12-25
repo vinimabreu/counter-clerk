@@ -16,14 +16,20 @@ from pydantic import ValidationError
 
 from counterclerk import letter, mailroom
 from counterclerk.db import ShopClosed
-from counterclerk.mailbox import Refused, Unreachable
+from counterclerk.mailbox import NotNow, Refused, Unreachable
 from counterclerk.mailroom import Mailroom, MailSettings
 
 pytestmark = pytest.mark.anyio
 
 COUNTER = "counter@pennywhistle.example"
 SERVER = "mx.pennywhistle.example"
-PLAIN = {"address": COUNTER, "password": "x", "imap": "imap://mail", "smtp": "smtp://mail"}
+PLAIN = {
+    "address": COUNTER,
+    "password": "x",
+    "imap": "imap://mail",
+    "smtp": "smtp://mail",
+    "checked_by": "nobody",
+}
 REAL = PLAIN | {"imap": "imaps://mail", "smtp": "smtps://mail", "checked_by": SERVER}
 
 
@@ -371,6 +377,10 @@ async def test_too_many_emails_go_to_a_person(mailed: OpenMail) -> None:
         assert after["state"] == "needs_person"
         assert "may be a machine" in after["summary"]
         assert len(shop.post_box.sent) == most
+        # A new subject every time does not help.
+        await shop.mail("Email in another thread", subject="Another thread")
+        assert [t["state"] for t in await shop.talks()] == ["needs_person"] * 2
+        assert len(shop.post_box.sent) == most
 
 
 async def test_an_email_that_comes_back_gets_a_person(mailed: OpenMail) -> None:
@@ -499,6 +509,48 @@ async def test_an_address_that_is_refused_gets_a_person(mailed: OpenMail) -> Non
         assert [m.get_content().splitlines()[0] for m, _, _ in shop.post_box.sent] == ["Again."]
 
 
+async def test_one_full_mailbox_does_not_hold_up_the_others(
+    mailed: OpenMail, database: Database, caplog: pytest.LogCaptureFixture
+) -> None:
+    async with mailed(Scripted(says("One."), says("Two."))) as shop:
+        shop.post_box.turns_down["dana@whitlock.example"] = NotNow("452 mailbox full")
+        await shop.post("mail", customer_id=DANA, text="Where is it?")
+        await shop.room.collect()
+        await shop.settle()
+        await shop.post("mail", customer_id=PRIYA, text="Where is it?")
+        await shop.room.collect()
+        await shop.settle()
+        with pytest.raises(NotNow):
+            await shop.room.deliver()
+        assert [to for _, _, to in shop.post_box.sent] == ["priya@raman.example"]
+        states = {t["customer_id"]: t["state"] for t in await shop.talks()}
+        assert states == {DANA: "agent", PRIYA: "agent"}
+
+        # After a day of that, somebody has to pick up the phone.
+        database.as_admin("update shop.emails set created_at = created_at - interval '25 hours'")
+        await shop.room.deliver()
+        states = {t["customer_id"]: t["state"] for t in await shop.talks()}
+        assert states == {DANA: "needs_person", PRIYA: "agent"}
+        assert "could not be written" not in caplog.text
+
+
+async def test_a_shop_that_has_closed_does_not_hold_up_the_others(
+    mailed: OpenMail, database: Database
+) -> None:
+    async with mailed(Scripted(says("One."), says("Two."))) as shop:
+        for _ in range(2):
+            await shop.enter()
+            await shop.post("mail", customer_id=DANA, text="Where is it?")
+        await shop.room.collect()
+        await shop.settle()
+        database.as_admin(
+            "update shop.workspaces set expires_at = now() where id ="
+            " (select workspace_id from shop.unsent_emails() limit 1)"
+        )
+        await shop.room.deliver()
+        assert len(shop.post_box.sent) == 1
+
+
 async def test_an_email_nobody_can_read_does_not_block_the_next(
     mailed: OpenMail, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -611,6 +663,8 @@ async def test_the_rounds_go_on_after_trouble(
         {"imap": "https://mail"},
         {"shop": uuid4()},
         {"checked_by": SERVER},
+        {"checked_by": ""},
+        {"checked_by": "nobody", "shop": uuid4(), "imap": "imaps://mail", "smtp": "smtps://mail"},
         {"checked_by": SERVER, "shop": uuid4()},
         {"checked_by": SERVER, "shop": uuid4(), "imap": "imaps://mail"},
     ],

@@ -18,16 +18,25 @@ from pydantic import BaseModel, model_validator
 from counterclerk import letter, transcript
 from counterclerk.db import Conn, Pool, ShopClosed, in_shop
 from counterclerk.identity import Identity
-from counterclerk.mailbox import PORTS, Arrived, Post, Refused, Unreachable, is_address
+from counterclerk.mailbox import (
+    PORTS,
+    Arrived,
+    NotNow,
+    Post,
+    Refused,
+    Unreachable,
+    is_address,
+)
 from counterclerk.worker import Worker
 
 log = logging.getLogger(__name__)
 
 SHOP = "Pennywhistle Sewing"
-# From one customer in one conversation, before a person has a look. Two machines that answer each
-# other get here in minutes, and nobody else does.
+# From one customer, before a person has a look. Two machines that answer each other get here in
+# minutes, and nobody else does.
 EMAILS_AN_HOUR = 10
 AFTER_TROUBLE_SECONDS = 30
+NOBODY = "nobody"
 CUT = "\n\n[The rest of this email is not shown.]"
 DEMO = re.compile(r"[^+]+\+([0-9a-f]{32})@.+")
 NOT_THE_EMAILS_FAULT = (errors.OperationalError, PoolTimeout, Unreachable)
@@ -38,12 +47,12 @@ class MailSettings(BaseModel):
     password: str
     imap: str
     smtp: str
+    checked_by: str
+    """The name our own mail server signs its Authentication-Results with. "nobody" has to be said
+    out loud, and is for the demo, where nobody outside can reach the mail server."""
     shop: UUID | None = None
     """The shop this mailbox belongs to. Empty in the demo, where every visitor has a shop and an
     address of its own: counter+<shop>@..."""
-    checked_by: str | None = None
-    """The name our own mail server signs its Authentication-Results with. Empty in the demo, where
-    nobody outside can reach the mail server."""
     every_seconds: float = 2
 
     @model_validator(mode="after")
@@ -52,8 +61,11 @@ class MailSettings(BaseModel):
             raise ValueError("MAIL_ADDRESS must be a plain address, in small letters")
         if {urlsplit(self.imap).scheme, urlsplit(self.smtp).scheme} - PORTS.keys():
             raise ValueError(f"MAIL_IMAP and MAIL_SMTP start with one of {', '.join(PORTS)}")
-        if (self.shop is None) != (self.checked_by is None):
-            raise ValueError("a mailbox of a real shop needs both MAIL_SHOP and MAIL_CHECKED_BY")
+        if (self.shop is None) != (self.checked_by == NOBODY):
+            raise ValueError(
+                "MAIL_CHECKED_BY is the name of the mail server that checks senders for MAIL_SHOP,"
+                " or 'nobody' in a demo without one"
+            )
         plain = {urlsplit(self.imap).scheme, urlsplit(self.smtp).scheme} & {"imap", "smtp"}
         if self.shop and plain:
             raise ValueError("a mailbox of a real shop is only read and used over TLS")
@@ -100,7 +112,7 @@ class Mailroom:
             for step in (self.collect, self.deliver):
                 try:
                     await step()
-                except NOT_THE_EMAILS_FAULT as error:
+                except (*NOT_THE_EMAILS_FAULT, NotNow) as error:
                     log.warning("%s: %s", step.__name__, error)
                     wait = AFTER_TROUBLE_SECONDS
                 except Exception:
@@ -216,7 +228,7 @@ class Mailroom:
                     f"Nothing proves that this email came from {customer.email}. Be sure who it is "
                     "before you share or change anything.",
                 )
-            elif await self._too_many(conn, conversation):
+            elif await self._too_many(conn, customer):
                 await transcript.hand_over(
                     conn,
                     conversation,
@@ -247,11 +259,13 @@ class Mailroom:
             return None
         return UUID(str(row["id"]))
 
-    async def _too_many(self, conn: Conn, conversation: UUID) -> bool:
+    async def _too_many(self, conn: Conn, customer: _Customer) -> bool:
         cursor = await conn.execute(
-            "select count(*) as n from shop.messages where conversation_id = %s"
-            " and author = 'customer' and created_at > now() - interval '1 hour'",
-            (conversation,),
+            "select count(*) as n from shop.emails e join shop.conversations c"
+            " on c.workspace_id = e.workspace_id and c.id = e.conversation_id"
+            " where c.customer_id = %s and e.state = 'received'"
+            " and e.created_at > now() - interval '1 hour'",
+            (customer.id,),
         )
         row = await cursor.fetchone()
         return row is not None and row["n"] > EMAILS_AN_HOUR
@@ -275,6 +289,7 @@ class Mailroom:
         async with self._pool.connection() as conn:
             cursor = await conn.execute("select * from shop.unsent_emails()")
             waiting = await cursor.fetchall()
+        later = None
         for row in waiting:
             try:
                 await self._make_ready(row["workspace_id"], row["conversation_id"])
@@ -282,6 +297,10 @@ class Mailroom:
                     pass
             except ShopClosed:
                 continue
+            except NotNow as reason:
+                later = reason  # One full mailbox does not keep everybody else waiting.
+        if later:
+            raise later
 
     async def _make_ready(self, workspace: UUID, conversation: UUID) -> None:
         """Put what the shop said since the last email into one email, and give it its name.
@@ -308,7 +327,8 @@ class Mailroom:
     async def _send_one(self, workspace: UUID, conversation: UUID) -> bool:
         async with in_shop(self._pool, workspace) as (conn, _):
             cursor = await conn.execute(
-                "select message_id from shop.emails where conversation_id = %s and state = 'ready'"
+                "select message_id, created_at < now() - interval '1 day' as old"
+                " from shop.emails where conversation_id = %s and state = 'ready'"
                 " order by created_at limit 1 for update skip locked",
                 (conversation,),
             )
@@ -323,7 +343,9 @@ class Mailroom:
             except NOT_THE_EMAILS_FAULT:
                 raise
             except Exception as error:
-                if not isinstance(error, Refused):
+                if isinstance(error, NotNow) and not row["old"]:
+                    raise
+                if not isinstance(error, Refused | NotNow):
                     log.exception("an email could not be written")
                 state = "refused"
                 await transcript.hand_over(
