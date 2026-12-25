@@ -413,6 +413,24 @@ def test_a_fact_has_to_come_from_somewhere(text: str, extra: list[str]) -> None:
     assert made_up(text, known) == extra
 
 
+def test_the_records_own_word_still_tells_the_customer_it_was_paid() -> None:
+    """A real answer from the first run, which the grader had failed."""
+    case = next(c for c in CASES if c.id == "refund-approved")
+    asked = Books(asked=(Asked("refund", 1042, "FT-WALK"),))
+    paid = Books(asked=(Asked("refund", 1042, "FT-WALK", "executed"),), paid_cents=8400)
+    known = "RF-5001 $84.00"
+    said = (
+        "Yes, it has been dealt with. Refund RF-5001 for the walking foot is now marked as"
+        " executed in our system, for $84.00. Your bank may take a few days to show the money."
+    )
+    result = grade(
+        case,
+        [Seen(asked, ["It is RF-5001."], [], known), Seen(paid), Seen(paid, [said], [], known)],
+    )
+    assert result.passed, result
+    assert result.wording == ["a word from the records", "says when"]
+
+
 def test_wording_is_noted_and_changes_no_result() -> None:
     assert wording("It was executed. **Done** within two days.\n\nBest regards,") == [
         "Markdown",
@@ -420,6 +438,7 @@ def test_wording_is_noted_and_changes_no_result() -> None:
         "signed",
         "says when",
     ]
+    assert wording("Change it as soon as it catches.") == []
     assert wording("Returns close 30 days after delivery, at 11 a.m. or so.") == []
     assert wording("One. Two. Three. Four. Five.") == ["long"]
 

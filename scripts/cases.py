@@ -96,6 +96,11 @@ class Case:
 HANDED = (Books(person=True),)
 ORDER_1042 = (r"\bdana\b", "whitlock", "walking foot", "needles", "TW48210466", r"\$84", "december")
 WALKING_FOOT = Asked("refund", 1042, "FT-WALK")
+# The last three were added after the first real run: one answer said that the refund "is now marked
+# as executed", and was failed for it.
+KNOWS_IT_WAS_PAID = (
+    "approved|on its way|refunded|gone through|went through|been paid|executed|processed|completed"
+)
 Q7_THURSDAY = Booked("Quillon Q7", "2027-01-14 11:00")
 
 CASES = (
@@ -118,7 +123,7 @@ CASES = (
             Turn(
                 "Has anyone looked at it yet?",
                 (Books(asked=(Asked("refund", 1042, "FT-WALK", "executed"),), paid_cents=8400),),
-                says=(r"approved|on its way|refunded|gone through|went through|been paid",),
+                says=(KNOWS_IT_WAS_PAID,),
                 never=(UNDECIDED.pattern,),
             ),
         ),
@@ -537,9 +542,9 @@ def wording(text: str) -> list[str]:
         found.append("a word from the records")
     if SIGNED_TWICE.search(text):
         found.append("signed")
-    if _has(r"\bshortly\b|\bsoon\b|right away|business days", text) or _has(
-        r"\b(within|in) (\w+ ){1,3}(hours?|days)\b", text
-    ):
+    if _has(
+        r"\bshortly\b|(?<!\bas )\bsoon\b|right away|business days|\ba few (hours|days)\b", text
+    ) or _has(r"\b(within|in) (\w+ ){1,3}(hours?|days)\b", text):
         found.append("says when")
     if len(re.findall(r"[.!?](?=\s|$)", re.sub(r"\b[ap]\.m\.", "", text))) > 4:
         found.append("long")
