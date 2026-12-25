@@ -439,7 +439,11 @@ class Mailroom:
 
 
 def _body(said: list[dict[str, object]]) -> str:
+    name = str(said[-1]["author_name"])
     parts = [str(m["body"]) for m in said]
+    # The model is told not to sign, and now and then it does.
+    while (cut := parts[-1].rstrip().rpartition("\n"))[2].strip() in (name, SHOP) and cut[0]:
+        parts[-1] = cut[0].rstrip()
     pages = dict.fromkeys(
         f"- {source.heading} ({source.page})"
         for m in said
@@ -447,6 +451,5 @@ def _body(said: list[dict[str, object]]) -> str:
     )
     if pages:
         parts.append("From the manual:\n" + "\n".join(pages))
-    name = str(said[-1]["author_name"])
     parts.append(f"--\n{SHOP}" if name == SHOP else f"--\n{name}\n{SHOP}")
     return "\n\n".join(parts) + "\n"

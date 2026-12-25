@@ -509,6 +509,16 @@ async def test_an_address_that_is_refused_gets_a_person(mailed: OpenMail) -> Non
         assert [m.get_content().splitlines()[0] for m, _, _ in shop.post_box.sent] == ["Again."]
 
 
+async def test_an_answer_the_model_signed_is_signed_once(mailed: OpenMail) -> None:
+    signed = says("It was approved.\n\nCounter assistant\nPennywhistle Sewing ")
+    async with mailed(Scripted(signed, says("Pennywhistle Sewing"))) as shop:
+        await shop.mail("Any news?")
+        await shop.mail("Who is this?", subject="Another one")
+        bodies = [m.get_content() for m, _, _ in shop.post_box.sent]
+    signature = "\n\n--\nCounter assistant\nPennywhistle Sewing\n"
+    assert bodies == ["It was approved." + signature, "Pennywhistle Sewing" + signature]
+
+
 async def test_one_full_mailbox_does_not_hold_up_the_others(
     mailed: OpenMail, database: Database, caplog: pytest.LogCaptureFixture
 ) -> None:

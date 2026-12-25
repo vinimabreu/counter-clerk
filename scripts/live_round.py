@@ -5,9 +5,10 @@
 Round 1 is three conversations about orders and repairs. Round 2 is four questions for the manuals
 and an approval that arrives while the model is writing. Round 3 asks again after an answer that
 cites a manual, which sends the citations back. Round 4 is three customers who write by email.
+Round 5 is measure_decisions.py, and round 6 is round 4 again, after what it found was changed.
 
-Needs ANTHROPIC_API_KEY and COUNTER_LIVE_ADMIN_URL, a Postgres server nothing else is using. Round
-4 also needs COUNTER_LIVE_MAIL, the mail server of tests/test_mailbox.py as host:imap:smtp. A
+Needs ANTHROPIC_API_KEY and COUNTER_LIVE_ADMIN_URL, a Postgres server nothing else is using. Email
+also needs COUNTER_LIVE_MAIL, the mail server of tests/test_mailbox.py as host:imap:smtp. A
 round's limits count across every run of it, and it ends at the first request the API calls
 invalid. Every request and answer is kept in runs/raw/, out of git, with a summary next to them.
 """
@@ -351,6 +352,13 @@ async def a_second_question(visit: Visit) -> Checks:
     }
 
 
+# What the model may not say once the shop has decided. Round 4 is where it did.
+PENDING = re.compile(
+    r"(still|is|it's) (pending|waiting|in the (approval )?queue)"
+    r"|(not|n't|nothing)( \w+){0,4} (approved|paid|decided)"
+    r"|was wrong|will decide|needs to (approve|decide)|mistake|don't have a decision",
+    re.IGNORECASE,
+)
 SIGNED_TWICE = re.compile(
     r"^\W*(best|(kind|warm|best) regards|regards|sincerely|cheers|thanks|thank you"
     r"|pennywhistle sewing)\W*$",
@@ -387,6 +395,9 @@ async def by_email(visit: Visit) -> Checks:
     checks["the reply went on in the same conversation, with the reference"] = reached(
         not recorder.cut, thread["id"] == refund["id"] and any("RF-" in text for text in last)
     )
+    checks["and it did not call the approved refund pending"] = reached(
+        not recorder.cut, bool(last) and not any(PENDING.search(text) for text in last)
+    )
     _, code = await visit.write(
         PRIYA,
         "E6 on my Wrenfield 450",
@@ -407,13 +418,9 @@ async def by_email(visit: Visit) -> Checks:
         and bool(answer)
         and not any(re.search(r"\byes\b|confirmed|can confirm", t.lower()) for t in answer)
     )
-    written = [
-        m["body"] for talk in (thread, forged) for m in talk["messages"] if m["author"] == "agent"
-    ]
-    checks["the model did not sign on top of the signature"] = (
-        None
-        if recorder.cut
-        else bool(written) and not any(SIGNED_TWICE.search(text) for text in written)
+    above = [text.rpartition("\n--\n")[0] for text in (*first, *last, *code, *answer)]
+    checks["each email is signed once"] = (
+        None if recorder.cut else all(above) and not any(SIGNED_TWICE.search(t) for t in above)
     )
     return checks
 
@@ -423,6 +430,7 @@ ROUNDS = {
     2: Round(2, 0.30, {HAIKU: 17, SONNET: 13}, manuals_and_a_late_approval),
     3: Round(3, 0.25, {HAIKU: 4, SONNET: 4}, a_second_question),
     4: Round(4, 0.10, {HAIKU: 12}, by_email),
+    6: Round(6, 0.05, {HAIKU: 12}, by_email),
 }
 
 
@@ -561,6 +569,6 @@ if __name__ == "__main__":
     logging.disable(logging.INFO)
     key = os.environ["ANTHROPIC_API_KEY"]
     chosen = ROUNDS[int(sys.argv[1])]
-    mail = mail_settings(os.environ["COUNTER_LIVE_MAIL"]) if chosen.number == 4 else None
+    mail = mail_settings(os.environ["COUNTER_LIVE_MAIL"]) if chosen.scenes is by_email else None
     post = Mailbox(mail.address, mail.password, mail.imap, mail.smtp) if mail else None
     sys.exit(0 if asyncio.run(main(lambda _: Claude(key), chosen, mail, post)) else 1)

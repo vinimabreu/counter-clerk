@@ -43,10 +43,13 @@ no Markdown. Give the reference number when there is one."""
 
 
 def opening(name: str, channel: str, today: date) -> str:
-    return (
+    text = (
         f"From the shop's system: this conversation is with {name}, by {channel}. "
         f"Today is {today:%A}, {today.isoformat()}."
     )
+    if channel == "email":
+        text += " The shop's signature is added under each answer, so do not sign it."
+    return text
 
 
 def news(lines: list[str]) -> str:
