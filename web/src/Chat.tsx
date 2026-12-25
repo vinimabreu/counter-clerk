@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Write } from "./parts";
+import { Act, Write } from "./parts";
 import { OPENERS, unbroken } from "./story";
 import type { Shop } from "./useShop";
 
@@ -49,9 +49,9 @@ export function Chat({ shop }: { shop: Shop }) {
           <div className="openers">
             <p>Hi {first}. What can we do for you?</p>
             {OPENERS[shop.me.id]?.map((text) => (
-              <button key={text} type="button" onClick={() => void shop.say(text)}>
+              <Act key={text} run={() => shop.say(text)}>
                 {text}
-              </button>
+              </Act>
             ))}
           </div>
         )}

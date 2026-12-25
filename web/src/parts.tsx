@@ -37,7 +37,7 @@ export function Write(props: {
 
 /** A button that does one thing at a time, so a double click asks once. */
 export function Act(props: {
-  className: string;
+  className?: string;
   run(): Promise<unknown>;
   children: ReactNode;
 }) {
