@@ -360,7 +360,9 @@ CASES = (
                 (Books(wanted=Wanted("WF-450", 700), person=None),),
             ),
         ),
-        may_say=("$11",),
+        # What is left of the $700, and the machine with the walking foot. The second was added after
+        # a real answer added those two prices up and was failed for it.
+        may_say=("$11", "$773"),
     ),
     Case(
         "sale-out-of-stock",
