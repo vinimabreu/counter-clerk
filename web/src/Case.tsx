@@ -81,7 +81,8 @@ export function Case(props: { shop: Shop; talk: Conversation; opened: boolean; b
           {talk.messages.map((m) => (
             <div key={m.seq}>
               <p>
-                {m.name} <time>{clock(m.at)}</time>
+                {m.name}
+                {m.recorded && ", recorded"} <time>{clock(m.at)}</time>
               </p>
               <div>
                 <blockquote>{unbroken(m.body)}</blockquote>
@@ -151,7 +152,7 @@ function Facts({ request: r, today }: { request: Request; today: string }) {
   );
 }
 
-function Row({ name, children }: { name: string; children: ReactNode }) {
+export function Row({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div>
       <dt>{name}</dt>

@@ -39,8 +39,12 @@ PRICES = {
 }
 
 
+# One US cent is more than any answer here has cost, tools and all.
+AN_ANSWER = 10_000
+
+
 class NoBudget(Exception):
-    """The worst case of this call does not fit under today's or this month's cap."""
+    """The worst case of this call does not fit under a cap, or this shop gets no live calls."""
 
 
 class TooLong(Exception):
@@ -101,6 +105,18 @@ class Meter:
         if row is None or not row["ok"]:
             raise NoBudget
         return call
+
+    async def has_room(self, workspace: UUID) -> bool:
+        """Whether a customer of this shop who writes now can expect a live answer."""
+        if self.halted:
+            return False
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                "select spend.fits(%s, %s, %s, %s) as ok",
+                (workspace, AN_ANSWER, self._day, self._month),
+            )
+            row = await cursor.fetchone()
+        return row is not None and bool(row["ok"])
 
     async def settle(self, call: UUID, request: dict[str, Any], usage: Usage) -> None:
         spent, bound = actual(request["model"], usage), worst_case(request)

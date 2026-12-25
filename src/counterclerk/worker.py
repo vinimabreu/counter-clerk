@@ -14,6 +14,8 @@ from counterclerk.identity import Identity
 log = logging.getLogger(__name__)
 
 SWEEP_SECONDS = 30
+# Conversations answered at the same time. The rest wait their turn.
+AT_ONCE = 6
 
 
 class Worker:
@@ -24,12 +26,23 @@ class Worker:
         self._agent = agent
         self._desk = desk
         self._tasks: set[asyncio.Task[None]] = set()
+        self._places = asyncio.Semaphore(AT_ONCE)
+        self._in_line: set[Identity] = set()
 
     def answer(self, who: Identity) -> None:
-        self._start(self._agent.work(who))
+        if who not in self._in_line:
+            self._in_line.add(who)
+            self._start(self._take_a_place(who))
 
     def carry_out(self, workspace: UUID, ref: int) -> None:
         self._start(self._desk.carry_out(workspace, ref))
+
+    async def _take_a_place(self, who: Identity) -> None:
+        async with self._places:
+            # Out of the line before the work starts, so that a message that comes in while it is
+            # being finished gets a place of its own.
+            self._in_line.discard(who)
+            await self._agent.work(who)
 
     async def sweep(self) -> None:
         """Pick up everything unfinished. Claims and statuses keep it from being done twice."""

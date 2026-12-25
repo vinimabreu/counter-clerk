@@ -98,7 +98,9 @@ class Visitor:
         )
 
     async def enter(self) -> None:
-        assert (await self.http.post("/api/visits")).status_code == 201
+        # The address is only read by an app that was told which header to trust.
+        opened = await self.http.post("/api/visits", headers={"x-real-ip": "192.0.2.1"})
+        assert opened.status_code == 201
 
     async def start(self, customer: int) -> UUID:
         answer = await self.http.post("/api/conversations", json={"customer_id": customer})

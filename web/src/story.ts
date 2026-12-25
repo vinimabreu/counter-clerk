@@ -119,6 +119,12 @@ export function money(usd: number): string {
   return `$${usd.toFixed(usd > 0 && usd < 0.1 ? 4 : 2)}`;
 }
 
+/** What to offer a visitor who is this customer and has said nothing yet. */
+export function openers(customer: number, recorded: string[] | null): string[] {
+  const all = OPENERS[customer] ?? [];
+  return recorded ? all.filter((question) => recorded.includes(question)) : all;
+}
+
 /** Something each customer has a reason to ask, for a visitor who has just walked in. */
 export const OPENERS: Record<number, string[]> = {
   1: ["The walking foot from order 1042 doesn't fit my machine. Can I get a refund?", "Where is order 1043?"],

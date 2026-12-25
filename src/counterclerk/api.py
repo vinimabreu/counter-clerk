@@ -1,12 +1,15 @@
 """The HTTP side: a visitor gets a shop of their own and plays both sides of the counter."""
 
 import asyncio
+import hashlib
+import hmac
 import json
 import os
 import pathlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from ipaddress import IPv6Address, ip_address, ip_network
 from typing import Annotated, Any
 from uuid import UUID, uuid4
 
@@ -14,6 +17,7 @@ import jwt
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Response
 from fastapi import Request as HttpRequest
 from fastapi.responses import JSONResponse, PlainTextResponse
+from psycopg import errors
 from pydantic import BaseModel, StringConstraints
 
 from counterclerk import cited, transcript
@@ -32,12 +36,20 @@ from counterclerk.desk import (
 from counterclerk.identity import Identity, check_secret
 from counterclerk.model import Claude, Model
 from counterclerk.panel import ApiIsNotKept, Panel
+from counterclerk.recorded import Recordings
 from counterclerk.rules import dollars
 from counterclerk.spend import Meter
 from counterclerk.worker import Worker
 
 VISIT = timedelta(hours=24)
 MESSAGES_PER_VISIT = 30
+# What stops one visit from filling the disk. Nobody using the panel gets near these.
+CONVERSATIONS_PER_VISIT = 60
+ANSWERS_PER_VISIT = 100
+SHOPS_AT_ONCE = 2000
+# From one address in one day. Later ones open too, but their assistant answers from recordings:
+# the people in one office share an address, and none of them should find the door closed.
+LIVE_SHOPS_PER_ADDRESS = 3
 AUDIENCE = "counter-clerk-visit"
 PANEL = pathlib.Path(__file__).parents[2] / "web" / "dist"
 
@@ -60,6 +72,8 @@ class Settings(BaseModel):
     day_usd: float
     month_usd: float
     secure_cookie: bool = True
+    address_header: str = ""
+    """The header a proxy of ours writes the visitor's address in. Empty: no limit by address."""
 
 
 class ShopOrder(BaseModel):
@@ -105,6 +119,7 @@ class Line(BaseModel):
     name: str
     body: str
     sources: list[transcript.Source]
+    recorded: bool
     at: datetime
 
 
@@ -139,11 +154,14 @@ def create_app(
     check_secret(settings.session_secret)
     pool = make_pool(settings.database_url)
     desk = Desk(pool, payments or SandboxPayments(pool))
+    meter = Meter(pool, day_usd=settings.day_usd, month_usd=settings.month_usd)
+    recordings = Recordings.load()
     agent = Agent(
         pool,
         model=model,
         model_id=settings.model_id,
-        meter=Meter(pool, day_usd=settings.day_usd, month_usd=settings.month_usd),
+        meter=meter,
+        recordings=recordings,
         tools_url=settings.tools_url,
         tools_secret=settings.tools_secret,
     )
@@ -190,6 +208,10 @@ def create_app(
     async def not_yours(_: HttpRequest, __: NotYours) -> Response:
         return JSONResponse({"detail": "That conversation is not open for this."}, 409)
 
+    @app.exception_handler(errors.ConfigurationLimitExceeded)
+    async def full(_: HttpRequest, __: errors.ConfigurationLimitExceeded) -> Response:
+        return JSONResponse({"detail": "Too many shops are open. Try again later."}, 503)
+
     @app.get("/health")
     async def health() -> dict[str, bool]:
         async with pool.connection() as conn:
@@ -197,10 +219,14 @@ def create_app(
         return {"ok": True}
 
     @app.post("/api/visits", status_code=201)
-    async def open_shop(response: Response) -> dict[str, bool]:
+    async def open_shop(request: HttpRequest, response: Response) -> dict[str, bool]:
         workspace = uuid4()
+        visitor = _visitor(request, settings)
         async with pool.connection() as conn:
-            await conn.execute("select shop.clone_workspace(%s, %s)", (workspace, VISIT))
+            await conn.execute(
+                "select shop.open_copy(%s, %s, %s, %s, %s)",
+                (workspace, VISIT, visitor, LIVE_SHOPS_PER_ADDRESS, SHOPS_AT_ONCE),
+            )
         claims = {"aud": AUDIENCE, "sub": str(workspace), "exp": datetime.now(UTC) + VISIT}
         response.set_cookie(
             "visit",
@@ -221,6 +247,7 @@ def create_app(
     async def start(visit: Visit, new: NewConversation) -> Opened:
         opened = Opened(id=uuid4())
         async with in_shop(pool, visit) as (conn, _):
+            await _count(conn, "conversation", CONVERSATIONS_PER_VISIT)
             cursor = await conn.execute(
                 "insert into shop.conversations (workspace_id, id, customer_id, channel)"
                 " select workspace_id, %s, id, 'chat' from shop.customers where id = %s",
@@ -238,13 +265,7 @@ def create_app(
                 raise HTTPException(404, "No such conversation.")
             if state == "closed":
                 raise NotYours
-            cursor = await conn.execute(
-                "update shop.counters set value = value + 1"
-                " where name = 'message' and value < %s returning value",
-                (MESSAGES_PER_VISIT,),
-            )
-            if await cursor.fetchone() is None:
-                raise HTTPException(429, f"This visit had its {MESSAGES_PER_VISIT} messages.")
+            await _count(conn, "message", MESSAGES_PER_VISIT)
             cursor = await conn.execute(
                 "select c.customer_id, k.name from shop.conversations c join shop.customers k"
                 " on k.workspace_id = c.workspace_id and k.id = c.customer_id where c.id = %s",
@@ -270,7 +291,7 @@ def create_app(
             if about is None:
                 raise HTTPException(404, "No such conversation.")
             cursor = await conn.execute(
-                "select seq, author, author_name as name, body, sources, created_at as at"
+                "select seq, author, author_name as name, body, sources, recorded, created_at as at"
                 " from shop.messages where conversation_id = %s order by seq",
                 (conversation,),
             )
@@ -298,7 +319,8 @@ def create_app(
 
     @app.get("/api/desk")
     async def queue(visit: Visit) -> Queue:
-        return await desk.queue(visit)
+        live = await meter.has_room(visit)
+        return await desk.queue(visit, None if live else recordings.questions)
 
     @app.post("/api/desk/requests/{ref}")
     async def decide(visit: Visit, ref: Ref, decided: Decided) -> dict[str, bool]:
@@ -314,6 +336,8 @@ def create_app(
 
     @app.post("/api/desk/conversations/{conversation}/messages")
     async def person_says(visit: Visit, conversation: UUID, said: PersonSaid) -> dict[str, bool]:
+        async with in_shop(pool, visit) as (conn, _):
+            await _count(conn, "answer", ANSWERS_PER_VISIT)
         await desk.say(visit, conversation, said.name, said.text)
         return {"ok": True}
 
@@ -332,6 +356,27 @@ def create_app(
             return PlainTextResponse("The panel is not built: npm run build, in web/.\n", 503)
 
     return app
+
+
+def _visitor(request: HttpRequest, settings: Settings) -> str | None:
+    """Which of today's visitors this is, as a code that cannot be turned back into an address."""
+    if not settings.address_header:
+        return None
+    address = ip_address(request.headers[settings.address_header])
+    if isinstance(address, IPv6Address):
+        # One connection is handed a whole /64, so anything narrower would be easy to walk around.
+        address = address.ipv4_mapped or ip_network((address, 64), strict=False).network_address
+    said = f"{datetime.now(UTC):%F} {address}"
+    return hmac.new(settings.session_secret.encode(), said.encode(), hashlib.sha256).hexdigest()
+
+
+async def _count(conn: Conn, what: str, most: int) -> None:
+    cursor = await conn.execute(
+        "update shop.counters set value = value + 1 where name = %s and value < %s returning value",
+        (what, most),
+    )
+    if await cursor.fetchone() is None:
+        raise HTTPException(429, f"This visit had its {most} {what}s.")
 
 
 async def _customers(conn: Conn, only: int | None = None) -> list[ShopCustomer]:
@@ -395,6 +440,7 @@ def from_env() -> FastAPI:
         day_usd=float(env["SPEND_CAP_DAY_USD"]),
         month_usd=float(env["SPEND_CAP_MONTH_USD"]),
         secure_cookie=env.get("INSECURE_COOKIE") != "1",
+        address_header=env.get("VISITOR_ADDRESS_HEADER", ""),
     )
     return create_app(
         settings,

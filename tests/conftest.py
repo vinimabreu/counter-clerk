@@ -5,7 +5,8 @@ import secrets
 import socket
 import threading
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
@@ -14,17 +15,22 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 import uvicorn
+from fakes import Scripted, Visitor
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
-from counterclerk import embed
+from counterclerk import agent as agent_module
+from counterclerk import api, embed
 from counterclerk.db import Pool, make_pool
+from counterclerk.desk import Payments
 from counterclerk.identity import Identity
 from counterclerk.migrate import migrate
 from counterclerk.tools_server import create_app
 
 SECRET = "only-for-the-tests-" + "x" * 32
 DANA, PRIYA, MARCUS, ELENA, TOM, GRACE = range(1, 7)
+
+type Open = Callable[..., AbstractAsyncContextManager[Visitor]]
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -146,3 +152,35 @@ def tools_url(database: Database) -> Iterator[str]:
     yield f"http://127.0.0.1:{port}/mcp"
     server.should_exit = True
     thread.join(timeout=10)
+
+
+@pytest.fixture
+def shop(database: Database, tools_url: str, monkeypatch: pytest.MonkeyPatch) -> Open:
+    monkeypatch.setattr(agent_module, "RETRY_SECONDS", 0.0)
+
+    @asynccontextmanager
+    async def open_shop(
+        model: Scripted, payments: Payments | None = None, **settings: Any
+    ) -> AsyncIterator[Visitor]:
+        database.as_admin("truncate spend.calls, spend.visitors")
+        defaults = {
+            "database_url": database.app,
+            "session_secret": "session-" + "x" * 32,
+            "tools_url": tools_url,
+            "tools_secret": SECRET,
+            "model_id": "claude-haiku-5-5",
+            "day_usd": 1.0,
+            "month_usd": 10.0,
+        }
+        app = api.create_app(
+            api.Settings.model_validate(defaults | settings),
+            model=model,
+            payments=payments,
+            sweep=False,
+        )
+        async with app.router.lifespan_context(app):
+            visitor = Visitor(app)
+            await visitor.enter()
+            yield visitor
+
+    return open_shop

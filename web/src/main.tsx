@@ -6,6 +6,7 @@ import { Queue } from "./Queue";
 import "./style.css";
 import { waiting } from "./story";
 import { useShop, type Shop } from "./useShop";
+import { Welcome } from "./Welcome";
 
 function App() {
   const shop = useShop();
@@ -53,10 +54,7 @@ function Panel({ shop }: { shop: Shop }) {
       {shop.selected ? (
         <Case key={shop.selected.id} shop={shop} talk={shop.selected} opened={opened} back={back} />
       ) : (
-        <p className="none">
-          Nobody has written yet. Be {shop.me.name.split(" ")[0]}, ask the shop something, and it
-          shows up here.
-        </p>
+        <Welcome live={!shop.desk.recorded} />
       )}
       <Chat shop={shop} />
       <div className="tabs">

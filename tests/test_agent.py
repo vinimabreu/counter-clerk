@@ -2,60 +2,23 @@
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Callable
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx2
 import pytest
 from anthropic.types import Message
-from conftest import DANA, ELENA, PRIYA, SECRET, Database
+from conftest import DANA, ELENA, PRIYA, Database, Open
 from fakes import REFUND, Scripted, Visitor, calls, cites, says
 from mcp import Client
 
 from counterclerk import agent as agent_module
-from counterclerk.api import Settings, create_app
-from counterclerk.desk import PaymentRefused, Payments
+from counterclerk.desk import PaymentRefused
 from counterclerk.embed import Embedder
 from counterclerk.identity import Identity, mint
 from counterclerk.model import NoAnswer, Refused
 
 pytestmark = pytest.mark.anyio
-
-type Open = Callable[..., AbstractAsyncContextManager[Visitor]]
-
-
-@pytest.fixture
-def shop(database: Database, tools_url: str, monkeypatch: pytest.MonkeyPatch) -> Open:
-    monkeypatch.setattr(agent_module, "RETRY_SECONDS", 0.0)
-
-    @asynccontextmanager
-    async def open_shop(
-        model: Scripted, payments: Payments | None = None, **settings: Any
-    ) -> AsyncIterator[Visitor]:
-        database.as_admin("truncate spend.calls")
-        defaults = {
-            "database_url": database.app,
-            "session_secret": "session-" + "x" * 32,
-            "tools_url": tools_url,
-            "tools_secret": SECRET,
-            "model_id": "claude-haiku-5-5",
-            "day_usd": 1.0,
-            "month_usd": 10.0,
-        }
-        app = create_app(
-            Settings.model_validate(defaults | settings),
-            model=model,
-            payments=payments,
-            sweep=False,
-        )
-        async with app.router.lifespan_context(app):
-            visitor = Visitor(app)
-            await visitor.enter()
-            yield visitor
-
-    return open_shop
 
 
 def ledger(database: Database) -> list[object]:
@@ -482,16 +445,36 @@ def await_lines(database: Database, conversation: UUID) -> list[tuple[object, ..
 
 
 async def test_a_refusal_reaches_the_customer_and_the_agent(shop: Open, database: Database) -> None:
-    model = Scripted(calls(REFUND), says("Queued."), says("They turned it down."))
+    model = Scripted(
+        calls(REFUND),
+        says("Queued."),
+        says("They turned it down."),
+        calls(("find_order", {"order_number": 1042})),
+        says("The box was opened."),
+    )
     async with shop(model) as visitor:
         talk = await ask_for_the_refund(visitor)
         note = "The box was opened."
         assert (
             await visitor.post("desk/requests/5001", decision="reject", by="Rosa", note=note) == 200
         )
-        assert (await visitor.lines(talk))[-1][1].endswith("and turned it down. " + note)
+        told = await visitor.read(talk)
         await visitor.say(talk, "Any news?")
-    assert note in model.messages()[-1]["content"]
+        await visitor.say(talk, "Why?")
+    assert [(m["name"], m["body"]) for m in told["messages"][-2:]] == [
+        (
+            "Pennywhistle Sewing",
+            "The shop looked at your refund request RF-5001 for Walking foot for Wrenfield 200 and "
+            "400 and turned it down.",
+        ),
+        ("Rosa", note),
+    ]
+    # Somebody typed the note, so the model gets it as something it looked up, never as the shop's
+    # own word.
+    from_the_shop = [m["content"] for m in model.messages() if m["role"] == "system"]
+    assert "turned it down" in from_the_shop[-1]
+    assert note not in "".join(from_the_shop)
+    assert note in json.dumps(model.messages()[-1])
     assert paid(database, talk) == []
 
 

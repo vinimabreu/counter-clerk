@@ -66,6 +66,8 @@ class Numbers(BaseModel):
 
 class Queue(BaseModel):
     today: date
+    recorded: list[str] | None
+    """While the assistant cannot answer live, the questions it has a recording for."""
     numbers: Numbers
     requests: list[Request]
     conversations: list[Talk]
@@ -108,7 +110,7 @@ class Desk:
         self._pool = pool
         self._payments = payments
 
-    async def queue(self, workspace: UUID) -> Queue:
+    async def queue(self, workspace: UUID, recorded: list[str] | None = None) -> Queue:
         async with in_shop(self._pool, workspace) as (conn, today):
             requests = await _requests(conn, "a.status = 'pending'")
             cursor = await conn.execute(
@@ -127,7 +129,13 @@ class Desk:
             )
             conversations = [Talk(**r) for r in await cursor.fetchall()]
             numbers = await _numbers(conn)
-        return Queue(today=today, numbers=numbers, requests=requests, conversations=conversations)
+        return Queue(
+            today=today,
+            recorded=recorded,
+            numbers=numbers,
+            requests=requests,
+            conversations=conversations,
+        )
 
     async def requests_in(self, conn: Conn, conversation: UUID) -> list[Request]:
         return await _requests(conn, "a.conversation_id = %s", conversation)
@@ -156,8 +164,12 @@ class Desk:
                     conn,
                     row["conversation_id"],
                     f"The shop looked at your {row['kind']} request RF-{ref} for {row['item']} and "
-                    f"turned it down." + (f" {note}" if note else ""),
+                    "turned it down.",
                 )
+                if note:
+                    # In the name of who wrote it. What the shop says reaches the model as an
+                    # instruction, and what somebody typed must not.
+                    await transcript.add(conn, row["conversation_id"], "person", by, note)
 
     async def carry_out(self, workspace: UUID, ref: int) -> None:
         """Do what was approved. Safe to run again: money goes by key, stock with the status."""

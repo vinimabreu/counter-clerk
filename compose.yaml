@@ -66,6 +66,7 @@ services:
       SPEND_CAP_DAY_USD: ${SPEND_CAP_DAY_USD:-1.00}
       SPEND_CAP_MONTH_USD: ${SPEND_CAP_MONTH_USD:-10.00}
       INSECURE_COOKIE: ${INSECURE_COOKIE:-0}
+      VISITOR_ADDRESS_HEADER: ${VISITOR_ADDRESS_HEADER:-}
     healthcheck:
       <<: *until-healthy
       test: [CMD, python, -c, 'import urllib.request as u; u.urlopen("http://127.0.0.1:8000/health", timeout=2)']

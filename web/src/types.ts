@@ -20,6 +20,7 @@ export interface Line {
   name: string;
   body: string;
   sources: Source[];
+  recorded: boolean;
   at: string;
 }
 
@@ -36,6 +37,7 @@ export interface Opened {
 
 export interface Queue {
   today: string;
+  recorded: string[] | null;
   numbers: Numbers;
   requests: Request[];
   conversations: Talk[];

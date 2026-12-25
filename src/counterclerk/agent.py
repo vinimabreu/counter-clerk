@@ -22,6 +22,7 @@ from counterclerk import cited, prompt, transcript
 from counterclerk.db import Conn, Pool, ShopClosed, in_shop
 from counterclerk.identity import Identity, mint
 from counterclerk.model import Model, NoAnswer, Refused
+from counterclerk.recorded import Recordings
 from counterclerk.spend import Meter, NoBudget, TooLong
 
 log = logging.getLogger(__name__)
@@ -57,6 +58,7 @@ class Agent:
         model: Model,
         model_id: str,
         meter: Meter,
+        recordings: Recordings,
         tools_url: str,
         tools_secret: str,
     ) -> None:
@@ -64,6 +66,7 @@ class Agent:
         self._model = model
         self._model_id = model_id
         self._meter = meter
+        self._recordings = recordings
         self._tools_url = tools_url
         self._tools_secret = tools_secret
 
@@ -106,20 +109,36 @@ class Agent:
             history = await self._history(who)
         for _ in range(MAX_ROUNDS):
             if history[-1]["role"] != "assistant":
-                message = await self._ask(who, turn, offered, history)
-                content = [block.to_dict() for block in message.content]
-                if message.stop_reason == "end_turn":
-                    news = await self._send(who, turn, content, history)
+                content, recorded = await self._next(who, turn, offered, history)
+                if _is_final({"role": "assistant", "content": content}):
+                    news = await self._send(who, turn, content, history, recorded)
                     if news is None:
                         return
                     history.append(news)
                     continue
-                if message.stop_reason != "tool_use":
-                    raise GiveUp(f"The model stopped early ({message.stop_reason}).")
                 history.append(await self._remember(who, turn, "assistant", content))
             results = await self._run(who, turn, tools, history[-1]["content"])
             history.append(await self._remember(who, turn, "user", results))
         raise GiveUp("The assistant took too many steps.")
+
+    async def _next(
+        self,
+        who: Identity,
+        turn: UUID,
+        tools: list[dict[str, Any]],
+        history: list[dict[str, Any]],
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """What the model says now or, if it cannot be asked, what it said here once before."""
+        try:
+            message = await self._ask(who, turn, tools, history)
+        except GiveUp:
+            content = self._recordings.answer(history)
+            if content is None:
+                raise
+            return content, True
+        if message.stop_reason not in ("end_turn", "tool_use"):
+            raise GiveUp(f"The model stopped early ({message.stop_reason}).")
+        return [block.to_dict() for block in message.content], False
 
     async def _ask(
         self,
@@ -315,6 +334,7 @@ class Agent:
         turn: UUID,
         content: list[dict[str, Any]],
         history: list[dict[str, Any]],
+        recorded: bool,
     ) -> dict[str, Any] | None:
         """The last look at who has the conversation happens here, with the row locked.
 
@@ -344,6 +364,7 @@ class Agent:
                 "Counter assistant",
                 text,
                 cited.sources(content, history),
+                recorded,
             )
             await self._release(conn, who)
             return None

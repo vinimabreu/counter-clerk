@@ -31,6 +31,9 @@ export function Queue({ shop, open }: { shop: Shop; open(conversation: string): 
         ))}
       </div>
       <Numbers shop={shop} />
+      <p className="by">
+        A demo by <a href="https://vinimabreu.dev">Vinicius Pereira</a>
+      </p>
     </nav>
   );
 }

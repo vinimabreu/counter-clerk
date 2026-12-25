@@ -10,6 +10,7 @@ import pytest
 from anthropic.types import Usage
 from conftest import DANA, Database
 from fakes import says
+from psycopg import errors
 
 from counterclerk import model as model_module
 from counterclerk.db import Pool, make_pool
@@ -80,6 +81,17 @@ async def test_twenty_at_once_cannot_share_the_last_cent(
     assert database.as_admin("select sum(reserved_micros) from spend.calls") == [(bound * 5,)]
 
 
+async def test_a_reservation_waits_for_the_one_before_it(app_pool: Pool) -> None:
+    ids = "gen_random_uuid(), gen_random_uuid(), gen_random_uuid()"
+    reserve = f"select spend.reserve({ids}, 'a-model', 1, 9, 9)"
+    async with app_pool.connection() as first, app_pool.connection() as second:
+        await first.execute(reserve)
+        await second.execute("set local lock_timeout = '100ms'")
+        with pytest.raises(errors.LockNotAvailable):
+            await second.execute(reserve)
+        await second.rollback()
+
+
 async def test_what_was_not_spent_comes_back_and_silence_does_not(app_pool: Pool) -> None:
     meter = Meter(app_pool, day_usd=worst_case(REQUEST) * 1.5 / 1e6, month_usd=1)
     await meter.settle(await meter.reserve(who(), REQUEST), REQUEST, used(100, output=10))
@@ -105,7 +117,12 @@ async def test_a_day_and_a_month_are_counted_apart(app_pool: Pool, database: Dat
 
 async def test_a_call_above_its_bound_stops_everything(app_pool: Pool) -> None:
     meter = Meter(app_pool, day_usd=1, month_usd=1)
-    await meter.settle(await meter.reserve(who(), REQUEST), REQUEST, used(output=1_000_000))
+    assert await meter.has_room(uuid4())
+    await meter.settle(await meter.reserve(who(), REQUEST), REQUEST, used(output=1_000))
+    assert await meter.has_room(uuid4())
+    # Little enough to fit under the caps many times over, so only the alarm can stop the next one.
+    await meter.settle(await meter.reserve(who(), REQUEST), REQUEST, used(output=20_000))
+    assert not await meter.has_room(uuid4())
     with pytest.raises(NoBudget):
         await meter.reserve(who(), REQUEST)
 

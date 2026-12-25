@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { clock, day, daysBetween, decided, grouped, money, title, unbroken, waiting, words } from "./story";
+import { clock, day, daysBetween, decided, grouped, money, openers, title, unbroken, waiting, words } from "./story";
 import type { Conversation, Queue, Request, State, Step, Talk } from "./types";
 
 beforeAll(() => vi.stubEnv("TZ", "America/New_York"));
@@ -37,6 +37,7 @@ const talk = (conversation: string, state: State): Talk => ({
 
 const desk = (conversations: Talk[], requests: Request[] = []): Queue => ({
   today: "2027-01-12",
+  recorded: null,
   numbers: { conversations: 0, assistant_alone: 0, refunded: "$0.00", model_usd: 0 },
   requests,
   conversations,
@@ -141,4 +142,12 @@ describe("numbers and dates", () => {
   test("a reference stays on one line", () => {
     expect(unbroken("RF-5001 and WS-3001, a follow-up")).toBe("RF\u20115001 and WS\u20113001, a follow-up");
   });
+});
+
+test("with no live answers left, only questions with a recording are suggested", () => {
+  const live = openers(1, null);
+  expect(live).toHaveLength(2);
+  expect(openers(1, [live[1]!, "Something another customer asks"])).toEqual([live[1]]);
+  expect(openers(1, [])).toEqual([]);
+  expect(openers(99, null)).toEqual([]);
 });

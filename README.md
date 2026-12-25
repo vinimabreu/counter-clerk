@@ -3,8 +3,8 @@
 An AI agent that works a shop counter: it looks up orders, books repairs and queues refunds for a
 person to approve.
 
-**In progress.** The shop, the tools, the agent, the panel and the machine manuals work. Next come a
-live demo, email and a CRM.
+**In progress.** The shop, the tools, the agent, the panel, the machine manuals and what a public
+address needs all work. Next come email and a CRM.
 
 The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it.
 
@@ -120,6 +120,32 @@ back written down first:
   3,880 tokens, against 3,083 for calls without pages, so the two kinds are cached apart.
 
 `scripts/live_round.py` runs each round, with that round's own limits.
+
+## Open to anybody
+
+A page on the internet that spends money needs an answer to "what if somebody just keeps going?"
+
+- **Each visitor gets a shop of their own,** gone after 24 hours, with 30 messages to send. Nobody
+  sees what anybody else wrote.
+- **An address gets three live shops a day.** The people in one office share an address, so the
+  fourth shop opens like the others, and only its assistant changes: it answers from recordings. The
+  address itself is never stored, only a keyed hash of it that changes every day.
+- **Without money the demo goes on.** When a cap is reached, or the API turns the key away, the
+  agent looks for a recording of the conversation at hand: the same words from the customer and the
+  same results from the tools. The tools, the queue and the approval are still real, so only the
+  model's part is replayed, and it is marked as recorded on the page. Anything never recorded goes
+  to a person.
+- **The recordings are answers the model gave** in the rounds above, not text written for the page.
+  They are not all of them: one that gave advice the shop did not have was left out. A test plays
+  each one against the tools as they are now, with no key, and fails when one no longer fits.
+- **What a person types never speaks for the shop.** The reason for turning a refund down goes to
+  the customer under that person's name. The model can look it up, as data. It used to arrive with
+  the shop's own news, which the model is told to trust, and on a public page the person at the shop
+  is whoever is visiting.
+- **Six conversations are answered at a time.** The rest wait their turn.
+
+The limit by address needs a proxy in front that writes the visitor's address in a header, named in
+`VISITOR_ADDRESS_HEADER`. Without that setting there is no such limit, and the header means nothing.
 
 ## The panel
 

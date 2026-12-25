@@ -1,0 +1,29 @@
+import { Row } from "./Case";
+
+/** The counter before anybody has written: what this is, and what to try. */
+export function Welcome({ live }: { live: boolean }) {
+  return (
+    <article className="case welcome" aria-labelledby="welcome">
+      <div className="paper">
+        <h2 id="welcome">You are on both sides of this counter</h2>
+        <p className="lead">
+          As the customer, you write to the shop and an AI assistant answers. As the shop, you
+          decide every refund, and you can take over any conversation.
+        </p>
+        <dl className="facts">
+          <Row name="To try it">Be Dana, ask for the refund, then approve it here.</Row>
+          <Row name="The assistant">
+            {live
+              ? "Claude, answering live. It can look things up and ask for a refund, never pay one."
+              : "Claude. It has no live answers left for today, so it uses recorded ones."}
+          </Row>
+          <Row name="The shop">Fictional, like every person, brand and order in it.</Row>
+          <Row name="Your copy">No other visitor sees it, and it is erased after a day.</Row>
+          <Row name="What you type">
+            Goes to Anthropic, the company behind Claude. Leave personal details out.
+          </Row>
+        </dl>
+      </div>
+    </article>
+  );
+}

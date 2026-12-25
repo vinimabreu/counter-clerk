@@ -111,7 +111,7 @@ button:disabled {
 .queue {
   border-right: 1px solid var(--rule);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 
 .queue h1 {
@@ -193,7 +193,19 @@ button:disabled {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px 20px;
-  padding: 20px 24px 28px;
+  padding: 20px 24px;
+}
+
+.by {
+  padding: 0 24px 24px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.by a {
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 3px;
 }
 
 .numbers > div {
@@ -217,10 +229,8 @@ button:disabled {
 
 /* One case */
 
-.none {
-  padding: 60px var(--edge);
-  color: var(--quiet);
-  max-width: 34em;
+.welcome .paper {
+  padding-top: 72px;
 }
 
 .case {
@@ -538,6 +548,22 @@ button:disabled {
   margin-bottom: 14px;
 }
 
+.openers .aside {
+  max-width: 34em;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #7a4a56;
+}
+
+.openers button + .aside {
+  margin-top: 22px;
+}
+
+.narrow {
+  display: none;
+}
+
 .openers button {
   display: block;
   text-align: left;
@@ -645,6 +671,10 @@ button:disabled {
     grid-column: 1 / -1;
   }
 
+  .narrow {
+    display: block;
+  }
+
   .site header,
   .chat,
   .site .write {
@@ -653,8 +683,7 @@ button:disabled {
 
   .at-counter .site,
   .at-customer .queue,
-  .at-customer .case,
-  .at-customer .none {
+  .at-customer .case {
     display: none;
   }
 
@@ -675,7 +704,6 @@ button:disabled {
   }
 
   .shop:not(.opened) .case,
-  .none,
   .opened .queue {
     display: none;
   }

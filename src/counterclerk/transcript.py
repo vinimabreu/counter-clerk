@@ -36,15 +36,16 @@ async def add(
     name: str,
     body: str,
     sources: Sequence[Source] = (),
+    recorded: bool = False,
 ) -> int:
     """The caller holds the lock."""
     cursor = await conn.execute(
         """
         insert into shop.messages
-          (workspace_id, conversation_id, seq, author, author_name, body, sources)
+          (workspace_id, conversation_id, seq, author, author_name, body, sources, recorded)
         select shop.current_workspace(), %(id)s,
           coalesce((select max(seq) from shop.messages where conversation_id = %(id)s), 0) + 1,
-          %(author)s, %(name)s, %(body)s, %(sources)s::jsonb
+          %(author)s, %(name)s, %(body)s, %(sources)s::jsonb, %(recorded)s
         returning seq
         """,
         {
@@ -53,6 +54,7 @@ async def add(
             "name": name,
             "body": body,
             "sources": json.dumps([s.model_dump() for s in sources]),
+            "recorded": recorded,
         },
     )
     row = await cursor.fetchone()
