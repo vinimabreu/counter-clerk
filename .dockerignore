@@ -4,6 +4,7 @@
 !requirements/
 !src/
 !web/
+!scripts/fetch_model.py
 web/node_modules
 web/dist
 **/__pycache__

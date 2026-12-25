@@ -28,8 +28,9 @@ def test_the_manuals_hold_together(database: Database) -> None:
         numbers = [p.number for p in PAGES if p.machine == machine]
         assert numbers == list(range(2, len(numbers) + 2))
         for page in (p for p in PAGES if p.machine == machine):
-            for mention in re.findall(r"\bpages? (\d+)(?: and (\d+))?", page.body):
-                assert {int(n) for n in mention if n} <= set(numbers), page
+            pointed = manuals.SEE_PAGE.findall(page.body)
+            assert len(pointed) == len(re.findall("page", page.body, re.IGNORECASE)), page
+            assert {int(n) for pair in pointed for n in pair if n} <= set(numbers), page
     # What the shop sells and what the tool offers to look up are the same machines.
     sold = database.as_admin(
         "select name from shop.products where kind = 'machine'"
@@ -124,6 +125,21 @@ async def test_a_page_brings_the_ones_it_sends_you_to(
     assert pages[0] == "14" and "page 16" in " ".join(found.pages[0].paragraphs)
     assert len(pages) == len(set(pages)) == manuals.PAGES + 1
     assert pages[-1] == "16"
+    # Page 17 sends the reader to pages 8 and 5. The search had already found page 8.
+    needles = "Skipped stitches after changing needles"
+    found = await manuals.search(pool, dana, model.question, "Quillon Q7", needles)
+    pages = [p.source.rsplit(" ", 1)[1] for p in found.pages]
+    assert pages[0] == "17" and pages[-1] == "5" and pages.count("8") == 1
+
+
+@pytest.mark.anyio
+async def test_the_page_with_the_code_goes_first_whatever_the_story(
+    pool: Pool, dana: Identity, model: Embedder
+) -> None:
+    question = "I changed the needle and the presser foot, now E2"
+    for asked, first in ((question, "page 14"), (question.replace(", now E2", ""), "page 8")):
+        found = await manuals.search(pool, dana, model.question, "Wrenfield 450", asked)
+        assert found.pages[0].source.endswith(first)
 
 
 @pytest.mark.anyio

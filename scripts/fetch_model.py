@@ -10,6 +10,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
+FOLDER = Path(__file__).parents[1] / "models" / "bge-small-en-v1.5"
 REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
 SOURCE = f"https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/{REVISION}"
 FILES = {
@@ -23,10 +24,10 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def main(folder: Path) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
+def main() -> None:
+    FOLDER.mkdir(parents=True, exist_ok=True)
     for name, expected in FILES.items():
-        path = folder / Path(name).name
+        path = FOLDER / Path(name).name
         if path.exists() and digest(path) == expected:
             print(f"already here: {path}")
             continue
@@ -43,5 +44,4 @@ def main(folder: Path) -> None:
 
 
 if __name__ == "__main__":
-    default = Path(__file__).parents[1] / "models" / "bge-small-en-v1.5"
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else default)
+    main()

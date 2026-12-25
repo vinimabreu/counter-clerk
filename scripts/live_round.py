@@ -2,8 +2,9 @@
 
     PYTHONPATH=src python scripts/live_round.py 2
 
-Round 1 is three conversations about orders and repairs, round 2 is four questions for the manuals
-and an approval that arrives while the model is writing.
+Round 1 is three conversations about orders and repairs. Round 2 is four questions for the manuals
+and an approval that arrives while the model is writing. Round 3 asks again after an answer that
+cites a manual, which sends the citations back.
 
 Needs ANTHROPIC_API_KEY and COUNTER_LIVE_ADMIN_URL, a Postgres server nothing else is using. A
 round's limits count across every run of it, and it ends at the first request the API calls
@@ -275,9 +276,31 @@ async def manuals_and_a_late_approval(visit: Visit) -> Checks:
     return checks
 
 
+async def a_second_question(visit: Visit) -> Checks:
+    """Page 17 of this manual says not to oil the machine."""
+    talk = await visit.talk(
+        PRIYA,
+        "My Wrenfield 450 shows E6 and beeps. What do I do?",
+        "Thanks, that worked. Should I put some oil in it now?",
+    )
+    first, second = ([m for m in talk["messages"] if m["author"] == "agent"] + [None, None])[:2]
+    return {
+        "the first answer has its page": reached(
+            not visit.recorder.cut, bool(first and first["sources"])
+        ),
+        "the second says no, from page 17": reached(
+            not visit.recorder.cut,
+            bool(second)
+            and re.search(r"\b(no|not|n't)\b|n't", second["body"].lower()) is not None
+            and "Wrenfield 450 manual, page 17" in {s["page"] for s in second["sources"]},
+        ),
+    }
+
+
 ROUNDS = {
     1: Round(1, 0.30, {HAIKU: 10, SONNET: 10}, orders_and_repairs),
     2: Round(2, 0.30, {HAIKU: 17, SONNET: 13}, manuals_and_a_late_approval),
+    3: Round(3, 0.25, {HAIKU: 4, SONNET: 4}, a_second_question),
 }
 
 
@@ -290,12 +313,14 @@ async def one_model(
         await visit.post("visits")
         print(f"\n== {name}\n")
         checks: Checks = await scenes(visit)
-    used = [c.get("response", {}).get("usage", {}) for c in recorder.calls]
-    later = [
-        u.get("cache_read_input_tokens") or 0
-        for c, u in zip(recorder.calls, used, strict=True)
-        if len(c["request"]["messages"]) > 2 and u
-    ]
+    # Citations add the API's own instructions ahead of the conversation, so requests with manual
+    # pages and requests without them are cached apart, and the first of each kind reads nothing.
+    kinds: dict[bool, list[int]] = {True: [], False: []}
+    for call in recorder.calls:
+        if usage := call.get("response", {}).get("usage"):
+            with_pages = '"search_result"' in json.dumps(call["request"]["messages"])
+            kinds[with_pages].append(usage.get("cache_read_input_tokens") or 0)
+    later = kinds[True][1:] + kinds[False][1:]
     checks |= {
         "every call ended in an answer or a tool": reached(
             bool(recorder.calls),
@@ -305,7 +330,9 @@ async def one_model(
                 for c in recorder.calls
             ),
         ),
-        "every later call read the cache": reached(bool(later), bool(later) and all(later)),
+        "every call but the first of its kind read the cache": reached(
+            bool(later), bool(later) and all(later)
+        ),
     }
     return checks
 

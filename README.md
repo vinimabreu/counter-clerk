@@ -3,8 +3,8 @@
 An AI agent that works a shop counter: it looks up orders, books repairs and queues refunds for a
 person to approve.
 
-**In progress.** The shop, the tools, the agent and the panel work. Next come the machine manuals,
-email and a CRM.
+**In progress.** The shop, the tools, the agent, the panel and the machine manuals work. Next come a
+live demo, email and a CRM.
 
 The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it.
 
@@ -14,6 +14,7 @@ The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and
 |---|---|---|
 | `find_order` | One of this customer's orders, by number | the agent |
 | `check_stock` | Items by name or code, with price and stock | the agent |
+| `search_manuals` | Pages from the manual of one machine the shop sells | the agent |
 | `list_service_slots`, `book_service` | Free times at the repair bench, and a booking | the agent |
 | `open_sale` | A note for the sales team: use, budget, item | the agent |
 | `hand_to_person` | Hands the conversation over, with a summary | the agent |
@@ -49,6 +50,44 @@ that is already in progress, and a write that arrives during a takeover waits an
 - **An approved refund is paid once.** The payment carries the request's own key, so carrying it out
   again after a crash does not pay again. The provider here is a sandbox: a table.
 
+## The manuals
+
+Four of the five machines have a manual here, 64 pages in all, written for this project. The fifth
+has none on purpose. The agent may explain a machine only from that machine's manual.
+
+- **An answer shows its page.** The pages go to Claude as search results with citations on. Under
+  the answer, the panel names each page it cited and opens to the paragraphs. That text comes from
+  our own copy of the page, never from what the model sent back.
+- **"The manual does not say" is an answer.** No manual for the machine, or an error code the manual
+  does not list, comes back from the tool in those words. When pages do come back and none of them
+  answers the question, it is the model that has to say so.
+- **An error code is matched exactly.** A page that lists the code goes first, and the rest follow by
+  meaning. Meaning alone finds that page too, but it always finds something, and only the exact match
+  can tell that a manual does not list E7.
+- **A page brings the ones it points to.** "Clean the hook as page 16 shows" comes with page 16.
+
+The search model is bge-small-en-v1.5, running on the CPU next to the tools, so a question goes to no
+other service. The vectors of the pages are kept in the repository with a hash of each page's text,
+and the migration refuses a page that changed without them.
+
+`scripts/measure_search.py` asks 40 questions that have an answer, written before the search was:
+
+| Order | Right page first | In the first 3 | In the first 4 |
+|---|---|---|---|
+| by words (Postgres full text) | 25 | 34 | 35 |
+| by meaning | **33** | **37** | **39** |
+| both, joined by rank | 31 | 36 | 36 |
+
+Joining the two is common advice, and here it was worse, so it is not in the code. Four pages are
+sent because of this table, which makes 39 of 40 a description of these questions and not a
+forecast. The miss is "can I sew without it trimming the fabric?", with its page in seventh place.
+There is no "too far away" cut either: the closest page is 0.18 to 0.48 away when there is an answer
+and 0.37 to 0.56 when there is none, and no line drawn there separates the two.
+
+The questions and the manuals have the same author, which is easier than real life. And manuals this
+short, about 4,100 words together, would also fit in the prompt. The search is here for the shop
+whose manuals do not.
+
 ## What it can spend
 
 Before each call, `spend.py` sets aside the most it could cost: every byte sent counted as a token
@@ -63,7 +102,20 @@ belongs to someone else, a refund, a repair booking) on Haiku 5.5 and on Sonnet 
 order up once more than Sonnet did, so the round's own limit cut its last sentence, after the repair
 was booked. By the usage the API reported, it all cost US$0.0229, and no call cost more than was set
 aside for it. That is a check that the pieces fit the real API, not a measure of how good the
-answers are. `scripts/live_round.py` runs it, with its own limits.
+answers are.
+
+Rounds 2 and 3, the same day, were 27 calls and US$0.0601, with the questions and what should come
+back written down first:
+
+- The four manual questions came out right on both models: E6 from its page, skipped stitches from
+  theirs, and "the shop has no manual for that one" and "the manual does not say" for the two that
+  have no answer. A second question about the same machine cited its page too.
+- On Haiku, a refund was approved while the answer about it was on its way. That answer was dropped,
+  and the new one said the money was coming.
+- One expectation was wrong. Citations change the start of the request on the API's side, so the
+  first call that carries manual pages reads nothing from the cache. The later ones do.
+
+`scripts/live_round.py` runs each round, with that round's own limits.
 
 ## The panel
 
@@ -107,7 +159,9 @@ Python 3.14, Node 26 and a Postgres 17 you can throw away:
 docker run -d --name counter-clerk-db -e POSTGRES_PASSWORD=local-only \
   -p 127.0.0.1:55432:5432 pgvector/pgvector:0.8.7-pg17
 python3.14 -m venv .venv
-.venv/bin/pip install --require-hashes -r requirements/runtime.txt -r requirements/dev.txt
+.venv/bin/pip install --require-hashes \
+  -r requirements/runtime.txt -r requirements/manuals.txt -r requirements/dev.txt
+.venv/bin/python scripts/fetch_model.py    # the search model, 133 MB, checked against its hash
 (cd web && npm ci && npm run build)
 
 set -a; . ./.env; set +a; export PYTHONPATH=src
@@ -128,7 +182,8 @@ COUNTER_TEST_ADMIN_URL=postgresql://postgres:local-only@127.0.0.1:55432/postgres
 (cd web && npm test)
 ```
 
-Without that variable the database tests are skipped, except in CI, where they fail. The suite
+Without that variable the database tests are skipped, and without the search model the few that need
+it are, except in CI, where both fail. The suite
 creates its own database and drops it afterwards, but it also resets the passwords of the two
 roles, so do not point it at a server something else is using. No test calls the model: a scripted
 one takes its place, and the test session refuses to look up any address outside this machine.

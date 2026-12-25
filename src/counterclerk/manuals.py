@@ -27,7 +27,7 @@ MACHINES: tuple[str, ...] = get_args(Machine.__value__)
 PAGES = 4
 # The messages these manuals list are all an E and a number. A test holds them to it.
 CODE = re.compile(r"\bE-?(\d{1,2})\b", re.IGNORECASE)
-SEE_PAGE = re.compile(r"\bpages? (\d+)(?: and (\d+))?")
+SEE_PAGE = re.compile(r"\bpages? (\d+)(?: and (\d+))?", re.IGNORECASE)
 
 type Embed = Callable[[str], list[float]]
 
@@ -111,8 +111,8 @@ def load(conn: psycopg.Connection[Any], folder: Path) -> None:
 
 
 # One manual's pages, closest in meaning first. A page that lists the code the customer read out
-# goes ahead of all: to a vector, E6 and E9 are nearly the same thing. There is no index: it is a
-# scan of one manual, and exact.
+# goes ahead of all, and when none does, the manual does not have that code: something meaning
+# alone cannot tell. There is no index: it is a scan of one manual, and exact.
 SEARCH = """
 select page, heading, body, coalesce(body ~* %(code)s, false) as has_code
 from manuals.pages where machine = %(machine)s
