@@ -128,6 +128,23 @@ of chats.
 It has not met a real mailbox yet. It signs in with a password over TLS, which Microsoft 365 no
 longer takes for IMAP: that needs OAuth, and it is not written.
 
+## The sale in HubSpot
+
+With the key of a HubSpot account, everybody who writes becomes a contact and every sale a deal on
+that contact. The panel says where each one stands, and why when HubSpot does not take it.
+
+- **Sent twice, filed once.** A contact goes by its email address, and a deal by a reference of ours
+  in a property HubSpot keeps unique. Nothing is searched first: HubSpot's search runs behind its
+  writes, and a search that finds nothing would make a second copy.
+- **What the sales team does stays.** Only the fields that changed at the counter are sent again. A
+  deal keeps the stage and the name they gave it, and one they deleted is not made again.
+- **The shop does not wait for it.** What is not there yet is read from the shop's own tables, so a
+  day without HubSpot is caught up afterwards.
+
+It has filed chats and forms in a real free account, with made-up customers. To see what your own
+account answers, `scripts/hubspot_probe.py` asks it, files a sale twice and archives what it made.
+The key is a service key with six scopes, which `.env.example` names.
+
 ## The web form and n8n
 
 The shop's website has a contact form, and an [n8n](https://n8n.io) workflow is what connects it. The

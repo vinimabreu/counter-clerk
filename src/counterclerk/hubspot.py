@@ -88,8 +88,8 @@ class HubSpot:
             f"/crm/objects/{VERSION}/{kind}/batch/upsert",
             {"inputs": [{"idProperty": by, "id": value, "properties": properties}]},
         )
-        if errors := answer.get("errors"):  # A 207: the request was fine, and the record was not.
-            raise Refused(_said(errors[0]))
+        if answer.get("errors"):  # A 207: the request was fine, and the record was not.
+            raise Refused(_said(answer))
         try:
             return str(answer["results"][0]["id"])
         except (KeyError, IndexError, TypeError) as error:
@@ -128,5 +128,8 @@ def _first(places: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _said(content: Any) -> str:
-    message = content.get("message") if isinstance(content, dict) else None
-    return str(message or "no reason given")[:300]
+    """The first of the errors, if it lists them: the message on top only quotes them as JSON."""
+    match content:
+        case {"errors": [{"message": str(why)}, *_]} | {"message": str(why)} if why:
+            return why[:300]
+    return "no reason given"

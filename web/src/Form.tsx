@@ -32,7 +32,7 @@ export function Form({ shop }: { shop: Shop }) {
             <p className="aside">
               {shop.desk.recorded
                 ? "The assistant has no live answers left for today, so a person has to answer, which is you."
-                : "With the address of a customer, such as dana@whitlock.example, a person has to answer: a form does not prove who filled it in."}
+                : "With the address of a customer, such as dana@whitlock.example.com, a person has to answer: a form does not prove who filled it in."}
             </p>
             {!shop.desk.conversations.length && <AboutThisDemo />}
           </>

@@ -50,16 +50,18 @@ def address() -> str:
 @pytest.fixture
 def box(server: tuple[str, str], address: str) -> Iterator[Mailbox]:
     box = Mailbox(address, address, *server)
-    box.send(an_email(address, "The first one makes the mailbox"), "dana@whitlock.example", address)
+    box.send(
+        an_email(address, "The first one makes the mailbox"), "dana@whitlock.example.com", address
+    )
     yield box
 
 
 def an_email(to: str, text: str, subject: str = "Olá, a question") -> EmailMessage:
     message = EmailMessage()
-    message["From"] = "Dana Whitlock <dana@whitlock.example>"
+    message["From"] = "Dana Whitlock <dana@whitlock.example.com>"
     message["To"] = to
     message["Subject"] = subject
-    message["Message-ID"] = f"<{uuid4().hex}@whitlock.example>"
+    message["Message-ID"] = f"<{uuid4().hex}@whitlock.example.com>"
     message.set_content(text)
     return message
 
@@ -69,7 +71,7 @@ def test_what_was_sent_is_read_once_and_in_order(box: Mailbox, address: str) -> 
     assert validity > 0
     assert box.after(upcoming - 1, TODAY) == []
     for n in range(3):
-        box.send(an_email(address, f"Número {n}"), "dana@whitlock.example", address)
+        box.send(an_email(address, f"Número {n}"), "dana@whitlock.example.com", address)
     found = box.after(upcoming - 1, TODAY - timedelta(days=1))
     assert [a.uid for a in found] == [upcoming, upcoming + 1, upcoming + 2]
     read = [letter.parse(a.raw) for a in found]
@@ -86,7 +88,7 @@ def test_reading_leaves_the_mailbox_as_it_was(
     box: Mailbox, address: str, server: tuple[str, str]
 ) -> None:
     box.state()
-    box.send(an_email(address, "Hello"), "dana@whitlock.example", address)
+    box.send(an_email(address, "Hello"), "dana@whitlock.example.com", address)
     _, upcoming = box.state()
     [found] = box.after(upcoming - 2, TODAY - timedelta(days=1))
 
@@ -109,7 +111,7 @@ def test_only_the_start_of_a_huge_email_is_fetched(
     _, upcoming = box.state()
     message = an_email(address, "Read this")
     message.add_attachment(b"x" * 300_000, maintype="image", subtype="png", filename="a.png")
-    box.send(message, "dana@whitlock.example", address)
+    box.send(message, "dana@whitlock.example.com", address)
     [found] = box.after(upcoming - 1, TODAY - timedelta(days=1))
     assert len(found.raw) == 5000
     assert letter.written(letter.parse(found.raw), known=False).startswith("Read this")
@@ -129,7 +131,7 @@ def test_nobody_there(address: str) -> None:
     with pytest.raises(Unreachable):
         box.state()
     with pytest.raises(Unreachable):
-        box.send(an_email(address, "x"), "dana@whitlock.example", address)
+        box.send(an_email(address, "x"), "dana@whitlock.example.com", address)
 
 
 @pytest.mark.anyio
@@ -138,9 +140,9 @@ async def test_a_refund_from_the_first_email_to_the_last(
 ) -> None:
     """The whole way: Dana's email goes in over SMTP, and the answers are in Dana's mailbox."""
     imap, smtp = server
-    dana = Mailbox("dana@whitlock.example", "dana@whitlock.example", imap, smtp)
-    hello = an_email("dana@whitlock.example", "The first one makes the mailbox")
-    await asyncio.to_thread(dana.send, hello, address, "dana@whitlock.example")
+    dana = Mailbox("dana@whitlock.example.com", "dana@whitlock.example.com", imap, smtp)
+    hello = an_email("dana@whitlock.example.com", "The first one makes the mailbox")
+    await asyncio.to_thread(dana.send, hello, address, "dana@whitlock.example.com")
     await asyncio.to_thread(dana.send, hello, address, address)
     _, upcoming = await asyncio.to_thread(dana.state)
     mail = {"address": address, "password": address, "imap": imap, "smtp": smtp}

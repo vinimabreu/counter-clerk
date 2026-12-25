@@ -184,7 +184,7 @@ export function draft(customer: ShopCustomer): { subject: string; text: string }
 /** Somebody the shop has never heard of, so the form is not empty. */
 export const STRANGER = {
   name: "Sam Okafor",
-  email: "sam@okafor.example",
+  email: "sam@okafor.example.com",
   text: "Hello, I want to start quilting and can spend about $700. Which machine would you pick?",
 };
 

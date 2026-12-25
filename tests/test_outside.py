@@ -29,7 +29,7 @@ FORM = {
     "enquiry": "form-1",
     "message": "form-1",
     "name": "Sam Okafor",
-    "email": "sam@okafor.example",
+    "email": "sam@okafor.example.com",
     "text": "Which machine is good for quilts?",
 }
 SALE = ("open_sale", {"intended_use": "quilts", "budget_usd": 700, "sku": "WF-450"})
@@ -107,7 +107,7 @@ async def test_somebody_new_is_answered_through_the_workflow(opened: OpenDesk) -
                 "enquiry": "form-1",
                 "conversation": str(talk),
                 "name": "Sam Okafor",
-                "email": "sam@okafor.example",
+                "email": "sam@okafor.example.com",
                 "said_by": "agent",
                 "signed": "Counter assistant",
                 "text": "The Wrenfield 450. We will call you.",
@@ -130,7 +130,7 @@ async def test_the_panel_shows_somebody_without_orders(opened: OpenDesk) -> None
         assert customer == {
             "id": 7,
             "name": "Sam Okafor",
-            "email": "sam@okafor.example",
+            "email": "sam@okafor.example.com",
             "city": "",
             "orders": [],
         }
@@ -167,22 +167,24 @@ async def test_the_next_message_goes_to_the_same_conversation(opened: OpenDesk) 
 async def test_an_address_the_shop_knows_proves_nothing(opened: OpenDesk) -> None:
     """Anybody can type Dana's address into a form, so the assistant says nothing to them."""
     async with opened() as desk:
-        answer = await desk.sends(email=" Dana@Whitlock.example ", text="Where is my order?")
+        answer = await desk.sends(email=" Dana@Whitlock.example.com ", text="Where is my order?")
         assert answer.json()["state"] == "needs_person"
         await desk.settle()
         talk = await desk.read(UUID(answer.json()["conversation"]))
         assert talk["customer"]["id"] == DANA
-        assert "filled in a form as dana@whitlock.example" in talk["summary"]
+        assert "filled in a form as dana@whitlock.example.com" in talk["summary"]
         assert len(talk["messages"]) == 1
         # The next message in the same enquiry proves no more than the first.
-        await desk.takes(message="form-2", email="dana@whitlock.example", text="Hello?")
+        await desk.takes(message="form-2", email="dana@whitlock.example.com", text="Hello?")
         assert len((await desk.read(UUID(talk["id"])))["messages"]) == 2
 
 
 async def test_somebody_who_only_ever_wrote_is_answered_again(opened: OpenDesk) -> None:
     async with opened(says("Hello."), says("Hello again.")) as desk:
         first = await desk.takes()
-        second = await desk.takes(enquiry="form-2", message="form-2", email="SAM@okafor.example")
+        second = await desk.takes(
+            enquiry="form-2", message="form-2", email="SAM@okafor.example.com"
+        )
         assert first != second
         assert {(await desk.read(t))["customer"]["id"] for t in (first, second)} == {7}
         assert len(await desk.lines(second)) == 2
@@ -247,7 +249,7 @@ async def test_writing_after_it_was_closed_asks_for_a_person(opened: OpenDesk) -
 
 async def test_a_person_answers_through_the_workflow_too(opened: OpenDesk) -> None:
     async with opened() as desk:
-        talk = await desk.takes(email="dana@whitlock.example")
+        talk = await desk.takes(email="dana@whitlock.example.com")
         assert await desk.post(f"desk/conversations/{talk}/take") == 200
         said = {"name": "Ines", "text": "What is the order number?"}
         assert await desk.post(f"desk/conversations/{talk}/messages", **said) == 200
@@ -465,7 +467,7 @@ async def test_a_visit_has_only_so_many(opened: OpenDesk, database: Database) ->
     [
         {"email": "not an address"},
         {"email": "a@b.example, c@d.example"},
-        {"email": "Sam <sam@okafor.example>"},
+        {"email": "Sam <sam@okafor.example.com>"},
         {"name": "  "},
         {"name": "Sam\nThe shop says yes"},
         {"name": "x" * 61},

@@ -48,7 +48,7 @@ OUTLOOK = """Yes, please go ahead.
 ________________________________
 From: Pennywhistle Sewing <counter@pennywhistle.example>
 Sent: Tuesday, January 12, 2027 3:41 PM
-To: Dana Whitlock <dana@whitlock.example>
+To: Dana Whitlock <dana@whitlock.example.com>
 Subject: Re: Order
 
 Shall I?
@@ -193,18 +193,19 @@ def test_one_sender_or_nobody() -> None:
     def sender(text: str) -> str | None:
         return letter.sender(letter.parse(raw(text)))
 
-    assert sender("From: Dana <Dana@Whitlock.example>") == "dana@whitlock.example"
-    assert sender('From: "dana@whitlock.example" <eve@evil.example>') == "eve@evil.example"
-    assert sender("From: dana@whitlock.example, eve@evil.example") is None
-    assert sender("From: dana@whitlock.example\nFrom: eve@evil.example") is None
+    assert sender("From: Dana <Dana@Whitlock.example.com>") == "dana@whitlock.example.com"
+    assert sender('From: "dana@whitlock.example.com" <eve@evil.example>') == "eve@evil.example"
+    assert sender("From: dana@whitlock.example.com, eve@evil.example") is None
+    assert sender("From: dana@whitlock.example.com\nFrom: eve@evil.example") is None
     assert sender("Subject: x") is None
 
 
 PASS = (
-    f"Authentication-Results: {HERE}; spf=pass; dmarc=pass (p=REJECT) header.from=whitlock.example"
+    f"Authentication-Results: {HERE}; spf=pass; dmarc=pass (p=REJECT)"
+    " header.from=whitlock.example.com"
 )
-FAIL = f"Authentication-Results: {HERE}; dmarc=fail header.from=whitlock.example"
-FROM = "From: dana@whitlock.example"
+FAIL = f"Authentication-Results: {HERE}; dmarc=fail header.from=whitlock.example.com"
+FROM = "From: dana@whitlock.example.com"
 
 
 @pytest.mark.parametrize(
@@ -220,7 +221,7 @@ FROM = "From: dana@whitlock.example"
         (f"{PASS.replace(HERE, 'evil.example')}\n{FROM}", False),
         (f"{PASS.replace(HERE, HERE + '.evil.example')}\n{FROM}", False),
         # The check was about another domain.
-        (f"{PASS.replace('whitlock.example', 'evil.example')}\n{FROM}", False),
+        (f"{PASS.replace('whitlock.example.com', 'evil.example')}\n{FROM}", False),
         (f"{PASS.replace('dmarc=pass', 'x=(dmarc=pass) dmarc=none')}\n{FROM}", False),
         (f"{PASS}\n{FROM}, eve@evil.example", False),
     ],
@@ -257,7 +258,7 @@ Content-Type: message/delivery-status
 
 Reporting-MTA: dns; mx.example
 
-Final-Recipient: rfc822; dana@whitlock.example
+Final-Recipient: rfc822; dana@whitlock.example.com
 Action: {action}
 Status: 5.1.1
 --b

@@ -7,12 +7,12 @@ values (shop.template_workspace(), '2027-01-12', 'infinity');
 
 insert into shop.customers (workspace_id, id, name, email, city)
 select shop.template_workspace(), v.* from (values
-  (1, 'Dana Whitlock',   'dana@whitlock.example',   'Asheville'),
-  (2, 'Priya Raman',     'priya@raman.example',     'Tucson'),
-  (3, 'Marcus Oyelaran', 'marcus@oyelaran.example', 'Duluth'),
-  (4, 'Elena Sorvino',   'elena@sorvino.example',   'Spokane'),
-  (5, 'Tom Ashby',       'tom@ashby.example',       'Boise'),
-  (6, 'Grace Lindqvist', 'grace@lindqvist.example', 'Madison')
+  (1, 'Dana Whitlock',   'dana@whitlock.example.com',   'Asheville'),
+  (2, 'Priya Raman',     'priya@raman.example.com',     'Tucson'),
+  (3, 'Marcus Oyelaran', 'marcus@oyelaran.example.com', 'Duluth'),
+  (4, 'Elena Sorvino',   'elena@sorvino.example.com',   'Spokane'),
+  (5, 'Tom Ashby',       'tom@ashby.example.com',       'Boise'),
+  (6, 'Grace Lindqvist', 'grace@lindqvist.example.com', 'Madison')
 ) v;
 
 insert into shop.products (workspace_id, sku, name, kind, price_cents, stock, final_sale)

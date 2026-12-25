@@ -55,7 +55,7 @@ class Probe:
 
 def questions(probe: Probe) -> None:
     mark = secrets.token_hex(4)
-    email, deal = f"probe-{mark}@whitlock.example", f"probe-{mark}"
+    email, deal = f"probe-{mark}@whitlock.example.com", f"probe-{mark}"
     found = probe.ask(
         "What pipelines and stages are there?", "GET", f"/crm/pipelines/{VERSION}/deals"
     )
@@ -72,7 +72,12 @@ def questions(probe: Probe) -> None:
     probe.ask("What does making it twice say?", "POST", PROPERTIES, unique)
 
     first = probe.upsert(
-        "Is a .example address taken?", "contacts", "email", email, email=email, firstname="Probe"
+        "Is an address that belongs to nobody taken?",
+        "contacts",
+        "email",
+        email,
+        email=email,
+        firstname="Probe",
     )
     shouted = email.upper()
     again = probe.upsert(
@@ -120,7 +125,11 @@ def questions(probe: Probe) -> None:
 
 async def a_sale(probe: Probe, hubspot: HubSpot) -> bool:
     mark = secrets.token_hex(4)
-    contact = {"email": f"probe-{mark}@whitlock.example", "firstname": "Probe", "city": "Duluth"}
+    contact = {
+        "email": f"probe-{mark}@whitlock.example.com",
+        "firstname": "Probe",
+        "city": "Duluth",
+    }
     deal = {"dealname": f"Probe {mark}", "description": "Wants it for: probing", "amount": "7.00"}
     print("\nThe way the shop does it, twice.")
     ids = []

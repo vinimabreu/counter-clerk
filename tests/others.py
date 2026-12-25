@@ -1,4 +1,4 @@
-"""The two systems the shop talks to, as their documentation says they behave."""
+"""The two systems the shop talks to, as the real ones and their documentation have it."""
 
 import json
 import re
@@ -10,12 +10,24 @@ import httpx2
 from counterclerk.hubspot import KEY
 
 CRM_KEY = "hubspot-key"
+NEW_DEAL_LACKS = (
+    "Cannot create object with type: DEAL. The following required properties were missing"
+)
 
 type Trouble = httpx2.Response | Exception
+
+# HubSpot takes no address under these, reserved as they are. It does take example.com.
+NOWHERE = (".example", ".test", ".invalid")
 
 
 def trouble(status: int, message: str = "no", **more: Any) -> httpx2.Response:
     return httpx2.Response(status, json={"status": "error", "message": message} | more)
+
+
+def invalid(why: str) -> httpx2.Response:
+    quoted = json.dumps([{"isValid": False, "message": why, "details": []}])
+    listed = [{"message": why, "code": "INVALID", "context": {}}]
+    return trouble(400, f"Property values were not valid: {quoted}", errors=listed)
 
 
 class HubSpot:
@@ -96,7 +108,7 @@ class HubSpot:
         assert link, (method, path)
         deal, contact = link.groups()
         if deal not in self.deals or contact not in self.contacts:
-            return trouble(404)
+            return trouble(400, "One or more associations are invalid")
         self.links.add((deal, contact))
         return httpx2.Response(200, json={"status": "COMPLETE"})
 
@@ -108,17 +120,19 @@ class HubSpot:
         name, properties = record["id"].lower(), record["properties"]
         self.wrote.append(properties)
         if why := self.turns_down.get(name):
-            return httpx2.Response(
-                207, json={"results": [], "numErrors": 1, "errors": [{"message": why}]}
-            )
+            return invalid(why)
+        if by == "email" and name.endswith(NOWHERE):
+            return invalid(f"Email address {name} is invalid")
         for number, known in records.items():
             if known[by] == name:
                 known |= properties
                 return self._done(number, new=False)
         if by == KEY:
+            needed = ("dealname", "pipeline", "dealstage")
+            if missing := [name for name in needed if not properties.get(name)]:
+                return trouble(400, f"{NEW_DEAL_LACKS}: [{', '.join(missing)}]")
             stages = {(p["id"], s["id"]) for p in self.pipelines for s in p["stages"]}
             assert (properties["pipeline"], properties["dealstage"]) in stages
-            assert properties["dealname"]
         number = str(500 + len(self.contacts) + len(self.deals))
         records[number] = properties | {by: name}
         return self._done(number, new=True)

@@ -10,7 +10,7 @@ import psycopg
 import pytest
 from conftest import DANA, PRIYA, TOM, Database, Open
 from fakes import Scripted, Visitor, calls, says
-from others import CRM_KEY, HubSpot, trouble
+from others import CRM_KEY, NEW_DEAL_LACKS, HubSpot, invalid, trouble
 from psycopg import sql
 
 from counterclerk.crm import Crm
@@ -85,7 +85,7 @@ async def test_a_sale_becomes_a_contact_with_a_deal(filing: OpenDesk) -> None:
         assert await desk.crm(talk) == SENT
         [(contact, dana)] = desk.hubspot.contacts.items()
         assert dana == {
-            "email": "dana@whitlock.example",
+            "email": "dana@whitlock.example.com",
             "firstname": "Dana",
             "lastname": "Whitlock",
             "city": "Asheville",
@@ -113,7 +113,7 @@ async def test_a_single_name_is_a_first_name(filing: OpenDesk, database: Databas
         await desk.say(await desk.start(DANA), "Hello")
         await desk.round()
         [dana] = desk.hubspot.contacts.values()
-        assert dana == {"email": "dana@whitlock.example", "firstname": "Dana"}
+        assert dana == {"email": "dana@whitlock.example.com", "firstname": "Dana"}
 
 
 async def test_what_is_there_is_not_sent_again(filing: OpenDesk) -> None:
@@ -163,6 +163,31 @@ async def test_a_sale_that_changes_is_the_same_deal(filing: OpenDesk) -> None:
         assert desk.deal["amount"] == "650.00"
 
 
+async def test_a_deal_the_sales_team_deleted_stays_deleted(filing: OpenDesk) -> None:
+    async with filing(*a_sale(calls(CURTAINS), says("Noted."))) as desk:
+        talk = await desk.sells()
+        await desk.round()
+        await desk.round()
+        assert await desk.crm(talk) == SENT
+        desk.hubspot.deals.clear()
+        await desk.say(talk, "Curtains too.")
+        await desk.round()
+        why = f"400, {NEW_DEAL_LACKS}: [dealname, pipeline, dealstage]"
+        assert await desk.crm(talk) == [SENT[0], ("deal", "SL-7001", "refused", why)]
+        assert not desk.hubspot.deals
+
+
+@pytest.mark.parametrize("customer", range(1, 7))
+async def test_everybody_in_the_shop_has_an_address_hubspot_takes(
+    filing: OpenDesk, customer: int
+) -> None:
+    async with filing(says("Hello.")) as desk:
+        talk = await desk.start(customer)
+        await desk.say(talk, "Hello")
+        await desk.round()
+        assert await desk.crm(talk) == SENT[:1]
+
+
 @pytest.mark.parametrize("lost", ["contacts/batch", "properties", "0-3/batch", "associations"])
 async def test_a_lost_answer_makes_no_second_copy(filing: OpenDesk, lost: str) -> None:
     async with filing(*a_sale()) as desk:
@@ -203,12 +228,12 @@ async def test_a_refused_record_says_why_and_keeps_nobody_waiting(
     filing: OpenDesk, database: Database
 ) -> None:
     async with filing(*a_sale(says("Hello."))) as desk:
-        desk.hubspot.turns_down["dana@whitlock.example"] = "Email address is invalid"
+        desk.hubspot.turns_down["dana@whitlock.example.com"] = "Email address is invalid"
         talk = await desk.sells()
         other = await desk.start(PRIYA)
         await desk.say(other, "Hello")
         await desk.round()
-        why = "Email address is invalid"
+        why = "400, Email address is invalid"
         held = ("deal", "SL-7001", "waiting", "needs the contact")
         assert await desk.crm(talk) == [("contact", None, "refused", why), held]
         assert await desk.crm(other) == SENT[:1]
@@ -237,16 +262,29 @@ async def test_what_was_refused_once_can_come_back(filing: OpenDesk, database: D
             assert desk.deal["amount"] == f"{cents / 100:.2f}"
 
 
-async def test_a_refused_record_is_tried_again_once_it_changes(filing: OpenDesk) -> None:
+@pytest.mark.parametrize(
+    ("answer", "problem"),
+    [
+        (invalid("No such stage"), "400, No such stage"),
+        (trouble(400, "One or more associations are invalid"), "400, One or more"),
+        (httpx2.Response(207, json={"results": [], "errors": [{"message": "Too long"}]}), "Too"),
+        (httpx2.Response(400, json={"errors": []}), "400, no reason given"),
+    ],
+)
+async def test_a_refused_record_is_tried_again_once_it_changes(
+    filing: OpenDesk, answer: httpx2.Response, problem: str
+) -> None:
     async with filing(*a_sale(calls(CURTAINS), says("Noted."))) as desk:
         talk = await desk.sells()
         await desk.round()
         desk.hubspot.trouble = [trouble(404), httpx2.Response(201, json={})]
         desk.hubspot.trouble += [httpx2.Response(200, json={"results": desk.hubspot.pipelines})]
-        desk.hubspot.trouble += [trouble(400, "Property values were not valid")]
+        desk.hubspot.trouble += [answer]
         await desk.round()
-        problem = "400, Property values were not valid"
-        assert await desk.crm(talk) == [SENT[0], ("deal", "SL-7001", "refused", problem)]
+        contact, (*deal, why) = await desk.crm(talk)
+        assert (contact, deal) == (SENT[0], ["deal", "SL-7001", "refused"])
+        assert why.startswith(problem)
+        assert "{" not in why
         await desk.say(talk, "Curtains too.")
         assert await desk.crm(talk) == [SENT[0], WAITING[1]]
         desk.hubspot.properties[KEY] = {"hasUniqueValue": True}

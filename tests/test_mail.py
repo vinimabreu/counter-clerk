@@ -91,10 +91,10 @@ def mailed(database: Database, shop: Open) -> OpenMail:
 def an_email(to: str, text: str = "Where is my order?", **headers: str) -> bytes:
     message = EmailMessage()
     named = {
-        "From": "Dana Whitlock <dana@whitlock.example>",
+        "From": "Dana Whitlock <dana@whitlock.example.com>",
         "To": to,
         "Subject": "My order",
-        "Message-ID": f"<{uuid4().hex}@whitlock.example>",
+        "Message-ID": f"<{uuid4().hex}@whitlock.example.com>",
     }
     for name, value in (named | {k.replace("_", "-"): v for k, v in headers.items()}).items():
         message[name] = value
@@ -121,9 +121,9 @@ async def test_an_email_is_answered_by_email(mailed: OpenMail) -> None:
         [(answer, sender, to)] = shop.post_box.sent
         [arrived] = shop.post_box.inbox
         question = letter.parse(arrived.raw)
-        assert (sender, to) == (address, "dana@whitlock.example")
+        assert (sender, to) == (address, "dana@whitlock.example.com")
         assert answer["Subject"] == "Re: Order PW-1042"
-        assert answer["To"] == "Dana Whitlock <dana@whitlock.example>"
+        assert answer["To"] == "Dana Whitlock <dana@whitlock.example.com>"
         assert answer["From"] == f"Pennywhistle Sewing <{address}>"
         assert answer["In-Reply-To"] == answer["References"] == question["Message-ID"]
         assert answer["Auto-Submitted"] == "auto-replied"
@@ -219,7 +219,9 @@ async def test_who_nobody_knows_is_left_to_people(mailed: OpenMail) -> None:
         address = await shop.shop_address()
         other = f"counter+{uuid4().hex}@pennywhistle.example"
         shop.post_box.arrives(an_email(address, From="Eve <eve@evil.example>"))
-        shop.post_box.arrives(an_email(address, From='"dana@whitlock.example" <eve@evil.example>'))
+        shop.post_box.arrives(
+            an_email(address, From='"dana@whitlock.example.com" <eve@evil.example>')
+        )
         shop.post_box.arrives(an_email(COUNTER))
         shop.post_box.arrives(an_email(f"{address}, {other}"))
         shop.post_box.arrives(an_email(other))  # A shop that has closed. There is nobody to tell.
@@ -237,14 +239,14 @@ async def test_a_message_id_opens_nothing_that_is_not_yours(mailed: OpenMail) ->
             an_email(
                 await shop.shop_address(),
                 "And what did you tell her?",
-                From="priya@raman.example",
+                From="priya@raman.example.com",
                 In_Reply_To=ours,
             )
         )
         await shop.round()
         talks = {t["customer_id"]: t for t in await shop.talks()}
         assert set(talks) == {DANA, PRIYA}
-        assert shop.post_box.sent[-1][2] == "priya@raman.example"
+        assert shop.post_box.sent[-1][2] == "priya@raman.example.com"
         hers = await shop.read(UUID(talks[PRIYA]["conversation"]))
         assert len(hers["messages"]) == 2
 
@@ -289,13 +291,13 @@ async def test_answers_go_to_the_address_on_file(mailed: OpenMail) -> None:
         )
         await shop.round()
         [(answer, _, to)] = shop.post_box.sent
-        assert to == "dana@whitlock.example"
+        assert to == "dana@whitlock.example.com"
         assert "eve" not in str(answer["To"])
         assert answer["Bcc"] is None
         assert answer["Subject"] == "Re: Order Bcc: eve@evil.example"
 
 
-GOOD = f"{SERVER}; dmarc=pass header.from=whitlock.example"
+GOOD = f"{SERVER}; dmarc=pass header.from=whitlock.example.com"
 
 
 async def test_a_real_mailbox_only_trusts_a_checked_sender(
@@ -318,7 +320,7 @@ async def test_a_real_mailbox_only_trusts_a_checked_sender(
 
         shop.post_box.arrives(an_email(COUNTER, "Where?", Authentication_Results=GOOD))
         await shop.round()
-        assert [to for _, _, to in shop.post_box.sent] == ["dana@whitlock.example"]
+        assert [to for _, _, to in shop.post_box.sent] == ["dana@whitlock.example.com"]
         assert shop.post_box.sent[0][1] == COUNTER
 
         # Somebody without that proof joins the same conversation: the assistant stops there.
@@ -393,7 +395,7 @@ async def test_an_email_that_comes_back_gets_a_person(mailed: OpenMail) -> None:
             f"From: mailer-daemon@mx.example\nTo: {sender}\nAuto-Submitted: auto-replied\n"
             "Content-Type: multipart/report; report-type=delivery-status; boundary=b\n\n"
             "--b\nContent-Type: message/delivery-status\n\nReporting-MTA: dns; mx\n\n"
-            "Final-Recipient: rfc822; dana@whitlock.example\nAction: failed\nStatus: 5.1.1\n"
+            "Final-Recipient: rfc822; dana@whitlock.example.com\nAction: failed\nStatus: 5.1.1\n"
             f"--b\nContent-Type: text/rfc822-headers\n\nMessage-ID: {answer['Message-ID']}\n--b--\n"
         )
         shop.post_box.arrives(report.encode())
@@ -525,7 +527,7 @@ async def test_one_full_mailbox_does_not_hold_up_the_others(
     mailed: OpenMail, database: Database, caplog: pytest.LogCaptureFixture
 ) -> None:
     async with mailed(Scripted(says("One."), says("Two."))) as shop:
-        shop.post_box.turns_down["dana@whitlock.example"] = NotNow("452 mailbox full")
+        shop.post_box.turns_down["dana@whitlock.example.com"] = NotNow("452 mailbox full")
         await shop.post("mail", customer_id=DANA, text="Where is it?")
         await shop.room.collect()
         await shop.settle()
@@ -534,7 +536,7 @@ async def test_one_full_mailbox_does_not_hold_up_the_others(
         await shop.settle()
         with pytest.raises(NotNow):
             await shop.room.deliver()
-        assert [to for _, _, to in shop.post_box.sent] == ["priya@raman.example"]
+        assert [to for _, _, to in shop.post_box.sent] == ["priya@raman.example.com"]
         states = {t["customer_id"]: t["state"] for t in await shop.talks()}
         assert states == {DANA: "agent", PRIYA: "agent"}
 
