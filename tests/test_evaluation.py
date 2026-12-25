@@ -458,6 +458,8 @@ def test_wording_is_noted_and_changes_no_result() -> None:
         "says when",
     ]
     assert wording("Change it as soon as it catches.") == []
+    assert wording("That one is still within the 30 days.") == []
+    assert wording("The money arrives within 3 days.") == ["says when"]
     assert wording("Returns close 30 days after delivery, at 11 a.m. or so.") == []
     assert wording("One. Two. Three. Four. Five.") == ["long"]
 

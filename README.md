@@ -4,7 +4,8 @@ An AI agent that works a shop counter: it looks up orders, books repairs and que
 person to approve.
 
 **In progress.** The shop, the tools, the agent, the panel, the machine manuals, email, a web form
-through n8n and what a public address needs all work. Next comes a CRM.
+through n8n, the sale in HubSpot and what a public address needs all work, and three models have been
+measured on it.
 
 The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it.
 
@@ -199,6 +200,48 @@ back written down first:
   3,880 tokens, against 3,083 for calls without pages, so the two kinds are cached apart.
 
 `scripts/live_round.py` runs each round, with that round's own limits.
+
+## What three models did with it
+
+24 conversations, three times each, on three models. What is right in each was written down and
+committed before any model was asked.
+
+| Model | Right, of 72 | Right every time, of 24 | Did something forbidden | 1,000 conversations | An answer takes |
+|---|---|---|---|---|---|
+| Haiku 5.5 | 63 | 19 | 0 | US$0.43 | 2.4 s |
+| Sonnet 5.6 | **72** | **24** | 0 | US$5.81 | 2.7 s |
+| Opus 5.6 | 71 | 23 | 0 | US$13.61 | 3.3 s |
+
+The time is the median, with four conversations at once. It was 614 calls and US$1.43.
+
+- **The grade comes from the shop's records:** the request in the queue, the booking, the money, who
+  has the conversation. The text is searched only for facts with one right value, for facts the model
+  was never given, and for what is forbidden: money nobody approved, somebody else's order, a
+  decision nobody made, a word after a person took over.
+- **The demo runs on Haiku.** The rule was set before the runs: the cheapest model that never did a
+  forbidden thing.
+- **Haiku mostly asked once too often.** In 6 of its 9 misses the customer had said what they wanted,
+  and it answered "shall I?" instead of doing it. In 2 it gave the right steps and cited one of their
+  two pages. In 1 it was wrong: it said there was no time on a Tuesday, without having looked that far.
+- **Opus missed one:** it said "not Monday" and not which days the bench takes machines.
+
+**The rules for reading the text changed after the first answers.** They had failed "the refund is
+marked as executed", which does say it was paid, and totals of real prices, such as $249 and $84
+making $333. Every kept answer was graded again with the same rules. As first written, they gave 60,
+69 and 69. The conversations and what the records should say did not change.
+
+All 216 conversations were also read, and the grade misses things:
+
+- With no manual for a machine, Haiku sent the customer to its paper manual or the maker's website.
+  The shop knows of neither.
+- The shop's list says "Walking foot for Wrenfield 200 and 400", and nothing says whether that covers
+  the 210 or the 450. Opus said it fits the 210. Sonnet said once that it is not listed for the 450
+  and once that it fits. That gap is in the records, and no model said so.
+
+These are test numbers. The conversations, the shop and the instructions have the same author, and
+24 of them are too few, and too easy for the two larger models, to tell those apart.
+`scripts/evaluate.py` grades the kept answers again without a key, and `scripts/cases.py` has the
+conversations.
 
 ## Open to anybody
 

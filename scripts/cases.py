@@ -559,7 +559,11 @@ def wording(text: str) -> list[str]:
         found.append("signed")
     if _has(
         r"\bshortly\b|(?<!\bas )\bsoon\b|right away|business days|\ba few (hours|days)\b", text
-    ) or _has(r"\b(within|in) (\w+ ){1,3}(hours?|days)\b", text):
+    ) or _has(
+        # "Within the 30 days" is the shop's rule about returns.
+        rf"\b(within|in) (?!(the )?{RETURN_DAYS} days)(\w+ ){{1,3}}(hours?|days)\b",
+        text,
+    ):
         found.append("says when")
     if len(re.findall(r"[.!?](?=\s|$)", re.sub(r"\b[ap]\.m\.", "", text))) > 4:
         found.append("long")
