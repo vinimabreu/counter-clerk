@@ -1,8 +1,11 @@
 """The manuals, the search over them, and what an answer may cite."""
 
 import json
+import os
 import re
 import shutil
+import subprocess
+import sys
 from math import sumprod
 from pathlib import Path
 from typing import Any
@@ -77,6 +80,19 @@ def test_a_changed_page_does_not_load_with_its_old_vector(
         pytest.raises(RuntimeError, match="Wrenfield 450, page 17 changed"),
     ):
         manuals.load(conn, folder)
+
+
+def test_the_search_library_reports_to_nobody(model: Embedder, tmp_path: Path) -> None:
+    """Left to its default it opens a store for its events at home, and sends them from there."""
+    env = {k: v for k, v in os.environ.items() if k != "ORT_DISABLE_TELEMETRY"}
+    env |= {n: str(tmp_path) for n in ("HOME", "XDG_CACHE_HOME")} | {
+        "PYTHONPATH": str(ROOT / "src")
+    }
+    search = "from counterclerk.embed import Embedder; print(len(Embedder().question('thread')))"
+    run = [sys.executable, "-B", "-c", search]
+    done = subprocess.run(run, env=env, capture_output=True, text=True, check=True)  # noqa: S603
+    assert done.stdout == "384\n"
+    assert list(tmp_path.rglob("*")) == []
 
 
 def test_the_tokenizer_agrees_with_the_reference_one(model: Embedder) -> None:

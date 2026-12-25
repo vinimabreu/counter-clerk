@@ -67,7 +67,8 @@ has none on purpose. The agent may explain a machine only from that machine's ma
 - **A page brings the ones it points to.** "Clean the hook as page 16 shows" comes with page 16.
 
 The search model is bge-small-en-v1.5, running on the CPU next to the tools, so searching sends the
-question to no other service. The vectors of the pages are kept in the repository with a hash of
+question to no other service. ONNX Runtime, which runs it, reports its own use to Microsoft by
+default, and here that is off. The vectors of the pages are kept in the repository with a hash of
 each page's text, and the migration refuses a page that changed without them.
 
 `scripts/measure_search.py` asks 40 questions that have an answer, written before the search was:
@@ -178,7 +179,8 @@ docker compose up --build
 The build downloads the search model, 133 MB, from Hugging Face. Then open http://localhost:8000.
 Only that port is published, and only on this machine. The database, the tools and the API run as
 separate containers. The two that run this code have no write access to their own disk, and each
-gets only the passwords it uses. The model key goes to the API alone.
+gets only the passwords it uses. The model key goes to the API alone, and so does the internet: the
+database and the tools have no way out.
 
 Every message a visitor sends calls the model, which costs money, up to the caps in `.env`.
 

@@ -23,6 +23,7 @@ services:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
     volumes: [db:/var/lib/postgresql/data]
+    networks: [inside]
     healthcheck:
       <<: *until-healthy
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
@@ -36,6 +37,7 @@ services:
       ADMIN_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?}@db/postgres
       COUNTER_APP_PASSWORD: ${COUNTER_APP_PASSWORD:?}
       COUNTER_TOOLS_PASSWORD: ${COUNTER_TOOLS_PASSWORD:?}
+    networks: [inside]
     depends_on:
       db: {condition: service_healthy}
 
@@ -46,6 +48,7 @@ services:
       TOOLS_DATABASE_URL: postgresql://counter_tools:${COUNTER_TOOLS_PASSWORD:?}@db/postgres
       TOOLS_TOKEN_SECRET: ${TOOLS_TOKEN_SECRET:?}
       TOOLS_ALLOWED_HOSTS: tools:8001
+    networks: [inside]
     healthcheck:
       <<: *until-healthy
       test: [CMD, python, -c, 'import urllib.request as u; u.urlopen("http://127.0.0.1:8001/health", timeout=2)']
@@ -72,8 +75,14 @@ services:
       test: [CMD, python, -c, 'import urllib.request as u; u.urlopen("http://127.0.0.1:8000/health", timeout=2)']
     depends_on:
       tools: {condition: service_healthy}
+    networks: [inside, default]
     ports: ["127.0.0.1:${PORT:-8000}:8000"]
     restart: unless-stopped
+
+networks:
+  # No way out to the internet. Only the API, which asks the model, is also on the default one.
+  inside:
+    internal: true
 
 volumes:
   db:

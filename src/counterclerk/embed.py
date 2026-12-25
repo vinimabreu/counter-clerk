@@ -9,7 +9,10 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import onnxruntime as ort
+
+# The library reports its use to Microsoft unless this is set before it loads.
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+import onnxruntime as ort  # noqa: E402
 
 FOLDER = Path(
     os.environ.get("COUNTER_MODEL_DIR", Path(__file__).parents[2] / "models" / "bge-small-en-v1.5")
