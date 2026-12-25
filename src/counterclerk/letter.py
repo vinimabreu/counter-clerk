@@ -9,10 +9,15 @@ from collections.abc import Iterator
 from email import message_from_bytes, policy
 from email.message import EmailMessage
 from html.parser import HTMLParser
-from typing import cast
+from typing import NamedTuple, cast
 
 MOST_CHARACTERS = 20_000
 MOST_SUBJECT = 200
+# No line a mail program writes around a quote is longer. Longer ones are not searched, because an
+# email made for it could keep such a search busy for hours.
+MOST_LINE = 300
+MOST_HEADER = 10_000
+MOST_DEPTH = 5
 
 ID = re.compile(r"<[!-;=?-~]+>")
 UNPRINTABLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -30,12 +35,49 @@ OUTLOOK = re.compile(
     r"(?:.*\n){0,4}?[ \t]*\*?(?:Subject|Assunto|Asunto|Objet|Betreff|Oggetto)\s*:",
     re.MULTILINE | re.IGNORECASE,
 )
-DIVIDER = re.compile(r"\s*(-{2,}[^\n]*-{2,}|_{10,})\s*$")
+DIVIDER = re.compile(r"-{2,}[^-]*-{2,}|_{10,}")
 SIGNATURE_LINES = 8
 
 
+class Letter(NamedTuple):
+    name: str
+    """Its Message-ID."""
+    sender: str | None
+    recipients: list[str]
+    verified: bool
+    automatic: bool
+    came_back: list[str]
+    answers: list[str]
+    subject: str
+    whole: str
+    new: str
+    """Without the email it quotes, for whoever has that one already."""
+
+
+def read(raw: bytes, server: str | None) -> Letter:
+    """All there is to know about an email. It takes a while for some, so call it in a thread."""
+    message = parse(raw)
+    return Letter(
+        name=message_id(message, raw),
+        sender=sender(message),
+        recipients=recipients(message),
+        verified=server is not None and verified(message, server),
+        automatic=automatic(message),
+        came_back=came_back(message),
+        answers=answers(message),
+        subject=subject(message),
+        whole=written(message, known=False),
+        new=written(message, known=True),
+    )
+
+
 def parse(raw: bytes) -> EmailMessage:
-    return message_from_bytes(raw, policy=policy.default)
+    message = message_from_bytes(raw, policy=policy.default)
+    for part in message.walk():
+        # Python takes seconds over a header with thousands of addresses in it. Nobody needs one.
+        for name in {n for n, value in part.raw_items() if len(value) > MOST_HEADER}:
+            del part[name]
+    return message
 
 
 def message_id(message: EmailMessage, raw: bytes) -> str:
@@ -58,7 +100,7 @@ def answers(message: EmailMessage) -> list[str]:
 
 def subject(message: EmailMessage) -> str:
     """Without the "Re:"s, on one line."""
-    text = " ".join(_clean(str(message.get("Subject", ""))).split())
+    text = " ".join(_clean(str(message.get("Subject", ""))[:2000]).split())
     while found := REPLY.match(text):
         text = text[found.end() :]
     return text[:MOST_SUBJECT].strip() or "No subject"
@@ -199,8 +241,9 @@ def _unflowed(text: str) -> str:
 def _without_quote(text: str) -> str:
     """Cut the quoted email off the end. Words between quoted lines are an answer to them: keep."""
     if found := OUTLOOK.search(text):
-        above = text[: found.start()].rstrip()
-        return DIVIDER.sub("", above).rstrip()
+        above, line, last = text[: found.start()].rstrip().rpartition("\n")
+        is_divider = len(last) <= MOST_LINE and DIVIDER.fullmatch(last.strip())
+        return above.rstrip() if is_divider else above + line + last
     lines = text.splitlines()
     end = len(lines)
     while end and (not lines[end - 1].strip() or lines[end - 1].startswith(">")):
@@ -213,8 +256,8 @@ def _without_quote(text: str) -> str:
 def _introduction(lines: list[str], end: int) -> int:
     """Where the line that introduces a quote starts, if there is one right above it."""
     for start in range(end - 1, max(end - 4, -1), -1):
-        if not lines[start].strip():
-            break
+        if not lines[start].strip() or len(lines[start]) > MOST_LINE:
+            return end
         if DATED.search("\n".join(lines[start:end])):
             return start
     return end - 1 if end and ADDRESSED.search(lines[end - 1]) else end
@@ -262,7 +305,9 @@ class _Words(HTMLParser):
         words = cls()
         words.feed(html)
         words.close()
-        lines = [("> " * depth) + " ".join(text.split()) for depth, text in words._lines]
+        lines = [
+            "> " * min(depth, MOST_DEPTH) + " ".join(text.split()) for depth, text in words._lines
+        ]
         return re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
 
     def _new_line(self) -> None:

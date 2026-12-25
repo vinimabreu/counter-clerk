@@ -20,7 +20,10 @@ export function Queue({ shop, open }: { shop: Shop; open(conversation: string): 
                 aria-current={t.conversation === shop.selected?.id}
                 onClick={() => open(t.conversation)}
               >
-                <b>{t.customer}</b>
+                <span>
+                  <b>{t.customer}</b>
+                  {t.channel === "email" && <small> by email</small>}
+                </span>
                 <span className="amount">{request?.amount ?? clock(t.at)}</span>
                 <span className="last">
                   {t.working ? "Writing..." : (t.summary ?? t.last ?? "Nothing said yet")}

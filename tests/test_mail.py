@@ -15,6 +15,7 @@ from psycopg import errors
 from pydantic import ValidationError
 
 from counterclerk import letter, mailroom
+from counterclerk.db import ShopClosed
 from counterclerk.mailbox import Refused, Unreachable
 from counterclerk.mailroom import Mailroom, MailSettings
 
@@ -319,6 +320,14 @@ async def test_a_real_mailbox_only_trusts_a_checked_sender(
         assert {s for s, _ in database.as_admin(states, workspace)} == {"needs_person"}
         assert len(database.as_admin(states, workspace)) == 2
         assert len(model.sent) == 1
+
+
+async def test_a_real_shop_that_cannot_be_found_loses_no_email(mailed: OpenMail) -> None:
+    async with mailed(Scripted(), REAL | {"shop": uuid4()}) as shop:
+        shop.post_box.arrives(an_email(COUNTER, Authentication_Results=GOOD))
+        for _ in range(2):
+            with pytest.raises(ShopClosed):
+                await shop.room.collect()
 
 
 async def test_a_machine_gets_no_answer(mailed: OpenMail) -> None:

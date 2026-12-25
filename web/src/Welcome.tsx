@@ -1,7 +1,7 @@
 import { Row } from "./Case";
 
 /** The counter before anybody has written: what this is, and what to try. */
-export function Welcome({ live }: { live: boolean }) {
+export function Welcome({ live, mail }: { live: boolean; mail: boolean }) {
   return (
     <article className="case welcome" aria-labelledby="welcome">
       <div className="paper">
@@ -12,6 +12,9 @@ export function Welcome({ live }: { live: boolean }) {
         </p>
         <dl className="facts">
           <Row name="To try it">Be Dana, ask for the refund, then approve it here.</Row>
+          {mail && (
+            <Row name="By email">Switch the customer to Email. It lands in the same list.</Row>
+          )}
           <Row name="The assistant">
             {live
               ? "Claude, answering live. It can look things up and ask for a refund, never pay one."

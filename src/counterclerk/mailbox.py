@@ -16,9 +16,8 @@ from typing import NamedTuple, Protocol
 from urllib.parse import urlsplit
 
 TIMEOUT = 20
-# Of each email, which is enough for the words in all but the strangest ones. An attachment behind
-# them is cut, and nobody here opens it anyway.
-MOST_BYTES = 1_000_000
+# Of each email. The words come first and the attachments, which nobody here opens, behind them.
+MOST_BYTES = 250_000
 AT_ONCE = 20
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 PORTS = {"imap": 143, "imaps": 993, "smtp": 25, "smtps": 465, "smtp+starttls": 587}

@@ -1,5 +1,6 @@
 """Emails as real programs write them, and as people with bad intentions do."""
 
+import time
 from email.message import EmailMessage
 
 import pytest
@@ -291,3 +292,33 @@ def test_an_email_without_a_name_gets_the_same_one_every_time() -> None:
 def test_what_it_follows() -> None:
     message = letter.parse(raw("In-Reply-To: <b@x>\nReferences: <a@x>\n <b@x>"))
     assert letter.answers(message) == ["<b@x>", "<a@x>", "<b@x>"]
+
+
+OUTLOOK_QUOTE = "\nFrom: a\nSent: b\nSubject: c\n"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "-" * 100_000 + "x" + OUTLOOK_QUOTE,
+        "x" + " " * 100_000 + "y" + OUTLOOK_QUOTE,
+        "-- " * 33_000 + OUTLOOK_QUOTE,
+        "@" * 100_000 + "\n> quoted",
+        "10:30 " * 17_000 + "\n> quoted",
+        "From: " * 17_000 + "\n> quoted",
+    ],
+    ids=["dashes", "spaces", "dividers", "ats", "times", "froms"],
+)
+def test_an_email_made_to_be_slow_is_not(body: str) -> None:
+    started = time.perf_counter()
+    assert letter.read(raw("Subject: Re: x", body), None).new
+    assert time.perf_counter() - started < 1
+
+
+def test_nor_with_quotes_in_quotes_or_a_crowd_of_senders() -> None:
+    started = time.perf_counter()
+    deep = letter.read(raw("Subject: x", "<blockquote>a" * 15_000, "text/html"), None)
+    assert len(deep.whole) < 1_000_000
+    crowd = letter.read(raw(f"From: {'a@b.example,' * 15_000}\nSubject: x"), None)
+    assert (crowd.sender, crowd.subject) == (None, "x")
+    assert time.perf_counter() - started < 2

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { CustomerSide } from "./CustomerSide";
 import { Act, Sources, Write } from "./parts";
 import { openers, unbroken } from "./story";
 import type { Shop } from "./useShop";
@@ -13,20 +14,7 @@ export function Chat({ shop }: { shop: Shop }) {
   }, [shop.me.id, lines.length, working]);
   const first = shop.me.name.split(" ")[0];
   return (
-    <section className="site" aria-label="The customer's side">
-      <header>
-        <h2>Pennywhistle Sewing</h2>
-        <label className="who">
-          You are{" "}
-          <select value={shop.me.id} onChange={(event) => shop.become(Number(event.target.value))}>
-            {shop.customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
+    <CustomerSide shop={shop} title="Pennywhistle Sewing">
       <div className="chat" ref={box}>
         <div role="log" aria-label="Your conversation with the shop">
           {lines.map((line) => (
@@ -72,6 +60,6 @@ export function Chat({ shop }: { shop: Shop }) {
         )}
       </div>
       <Write key={shop.me.id} label="Write to the shop" button="Send" send={shop.say} />
-    </section>
+    </CustomerSide>
   );
 }

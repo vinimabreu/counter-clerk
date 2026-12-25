@@ -154,49 +154,50 @@ class Mailroom:
             return await self._file(email.raw)
         except NOT_THE_EMAILS_FAULT:
             raise
-        except ShopClosed, _SeenBefore:
+        except _SeenBefore:
             return True
+        except ShopClosed:
+            if self.demo:
+                return True  # That visitor's copy is gone, and nobody is waiting for an answer.
+            raise
         except Exception:
             # One email that cannot be read must not keep the ones behind it waiting.
             log.exception("email %s could not be filed", email.uid)
             return False
 
     async def _file(self, raw: bytes) -> bool:
-        message = letter.parse(raw)
-        workspace = self._shop_of(message)
+        email = await asyncio.to_thread(letter.read, raw, self._settings.checked_by)
+        workspace = self._shop_of(email.recipients)
         if workspace is None:
             return False
-        if failed := letter.came_back(message):
-            await self._came_back(workspace, failed)
+        if email.came_back:
+            await self._came_back(workspace, email.came_back)
             return True
-        sender = letter.sender(message)
-        if letter.automatic(message) or sender == self.address_of(workspace):
+        if email.automatic or email.sender == self.address_of(workspace):
             return True
-        checked_by = self._settings.checked_by
-        trusted = checked_by is None or letter.verified(message, checked_by)
-        name = letter.message_id(message, raw)
         async with in_shop(self._pool, workspace) as (conn, _):
             cursor = await conn.execute(
-                "select id, name, email from shop.customers where lower(email) = %s", (sender,)
+                "select id, name, email from shop.customers where lower(email) = %s",
+                (email.sender,),
             )
             row = await cursor.fetchone()
             if row is None:
                 return False
             customer = _Customer(**row)
-            conversation = await self._thread(conn, customer, letter.answers(message))
-            text = letter.written(message, known=conversation is not None)
+            conversation = await self._thread(conn, customer, email.answers)
+            text = email.whole if conversation is None else email.new
             if conversation is None:
                 conversation = uuid4()
                 await conn.execute(
                     "insert into shop.conversations"
                     " (workspace_id, id, customer_id, channel, subject)"
                     " values (%s, %s, %s, 'email', %s)",
-                    (workspace, conversation, customer.id, letter.subject(message)),
+                    (workspace, conversation, customer.id, email.subject),
                 )
             cursor = await conn.execute(
                 "insert into shop.emails (workspace_id, message_id, conversation_id, state)"
                 " values (%s, %s, %s, 'received') on conflict do nothing",
-                (workspace, name, conversation),
+                (workspace, email.name, conversation),
             )
             if cursor.rowcount != 1:
                 raise _SeenBefore
@@ -205,9 +206,9 @@ class Mailroom:
             seq = await transcript.add(conn, conversation, "customer", customer.name, text)
             await conn.execute(
                 "update shop.messages set email_id = %s where conversation_id = %s and seq = %s",
-                (name, conversation, seq),
+                (email.name, conversation, seq),
             )
-            if not trusted:
+            if not (self.demo or email.verified):
                 await transcript.hand_over(
                     conn,
                     conversation,
@@ -223,10 +224,10 @@ class Mailroom:
         self._worker.answer(Identity(workspace, customer.id, conversation))
         return True
 
-    def _shop_of(self, message: EmailMessage) -> UUID | None:
+    def _shop_of(self, recipients: list[str]) -> UUID | None:
         if self._settings.shop:
             return self._settings.shop
-        tags = {t[1] for a in letter.recipients(message) if (t := DEMO.fullmatch(a))}
+        tags = {t[1] for a in recipients if (t := DEMO.fullmatch(a))}
         return UUID(tags.pop()) if len(tags) == 1 else None
 
     async def _thread(self, conn: Conn, customer: _Customer, names: list[str]) -> UUID | None:

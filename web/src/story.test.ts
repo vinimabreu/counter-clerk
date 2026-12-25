@@ -1,6 +1,22 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { clock, day, daysBetween, decided, grouped, money, openers, title, unbroken, waiting, words } from "./story";
-import type { Conversation, Queue, Request, State, Step, Talk } from "./types";
+import {
+  arrived,
+  clock,
+  day,
+  daysBetween,
+  decided,
+  delivery,
+  draft,
+  grouped,
+  money,
+  openers,
+  OPENERS,
+  title,
+  unbroken,
+  waiting,
+  words,
+} from "./story";
+import type { Conversation, Line, Queue, Request, State, Step, Talk } from "./types";
 
 beforeAll(() => vi.stubEnv("TZ", "America/New_York"));
 
@@ -27,6 +43,8 @@ const talk = (conversation: string, state: State): Talk => ({
   conversation,
   customer_id: 1,
   customer: "Dana Whitlock",
+  channel: "chat",
+  subject: null,
   state,
   working: false,
   summary: null,
@@ -38,6 +56,7 @@ const talk = (conversation: string, state: State): Talk => ({
 const desk = (conversations: Talk[], requests: Request[] = []): Queue => ({
   today: "2027-01-12",
   recorded: null,
+  mail: null,
   numbers: { conversations: 0, assistant_alone: 0, refunded: "$0.00", model_usd: 0 },
   requests,
   conversations,
@@ -150,4 +169,44 @@ test("with no live answers left, only questions with a recording are suggested",
   expect(openers(1, [live[1]!, "Something another customer asks"])).toEqual([live[1]]);
   expect(openers(1, [])).toEqual([]);
   expect(openers(99, null)).toEqual([]);
+});
+
+describe("the customer's mailbox", () => {
+  const line = (author: Line["author"], email: Line["email"]): Line => ({
+    seq: 1,
+    author,
+    name: "",
+    body: "",
+    sources: [],
+    recorded: false,
+    email,
+    at: "2026-12-25T14:51:00Z",
+  });
+
+  test("has an answer once it was sent, and never before", () => {
+    const lines = [
+      line("customer", "received"),
+      line("agent", "sent"),
+      line("person", "waiting"),
+      line("shop", "refused"),
+    ];
+    expect(arrived(lines)).toEqual(lines.slice(0, 2));
+  });
+
+  test("the counter is told about what did not arrive, and only about that", () => {
+    expect(delivery(line("agent", "waiting"))).toBe("Not sent yet");
+    expect(delivery(line("agent", "refused"))).toBe("Not delivered");
+    expect(delivery(line("agent", "sent"))).toBeNull();
+    expect(delivery(line("customer", "received"))).toBeNull();
+    expect(delivery(line("agent", null))).toBeNull();
+  });
+
+  test("a draft is ready for every customer", () => {
+    for (const id of Object.keys(OPENERS).map(Number)) {
+      const { subject, text } = draft({ id, name: "Dana Whitlock", city: "", orders: [] });
+      expect(subject.length).toBeGreaterThan(5);
+      expect(text).toContain(OPENERS[id]?.[0]);
+      expect(text.endsWith("Thanks,\nDana")).toBe(true);
+    }
+  });
 });

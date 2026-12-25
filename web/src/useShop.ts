@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Conversation, Opened, Queue, ShopCustomer, Talk } from "./types";
+import type { Channel, Conversation, Opened, Queue, ShopCustomer, Talk } from "./types";
 
 const EVERY_MS = 1000;
 const PATIENCE_MS = 15_000;
@@ -50,6 +50,8 @@ export interface Shop {
   customers: ShopCustomer[];
   desk: Queue;
   me: ShopCustomer;
+  /** How this customer writes to the shop at the moment. */
+  way: Way;
   mine: Conversation | null;
   selected: Conversation | null;
   /** Why the last thing somebody tried was refused, until they try something else. */
@@ -57,18 +59,24 @@ export interface Shop {
   silent: boolean;
   dismiss(): void;
   become(customer: number): void;
+  by(way: Way): void;
   select(conversation: string): void;
   say(text: string): Promise<boolean>;
+  mail(text: string, subject?: string): Promise<boolean>;
   decide(conversation: string, ref: number, decision: "approve" | "reject"): Promise<boolean>;
   take(conversation: string): Promise<boolean>;
   reply(conversation: string, text: string): Promise<boolean>;
   close(conversation: string): Promise<boolean>;
 }
 
+export type Way = Extract<Channel, "chat" | "email">;
+
 const STAFF = "Rosa";
 
-function openTalk(desk: Queue, customer: number | null): Talk | undefined {
-  return desk.conversations.find((t) => t.customer_id === customer && t.state !== "closed");
+function openTalk(desk: Queue, customer: number | null, way: Way): Talk | undefined {
+  return desk.conversations.find(
+    (t) => t.customer_id === customer && t.channel === way && t.state !== "closed",
+  );
 }
 
 /** What the desk shows before anybody picks: whatever needs a person most. */
@@ -85,11 +93,16 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
   const [desk, setDesk] = useState<Queue | null>(null);
   const [read, setRead] = useState<Record<string, Conversation>>({});
   const [me, setMe] = useState<number | null>(null);
+  const [way, setWay] = useState<Way>("chat");
   const [picked, setPicked] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<"silent" | "closed" | null>(null);
   // What the next look at the shop should bring, readable before React draws again.
-  const wanted = useRef<{ me: number | null; picked: string | null }>({ me: null, picked: null });
+  const wanted = useRef<{ me: number | null; way: Way; picked: string | null }>({
+    me: null,
+    way: "chat",
+    picked: null,
+  });
   const looks = useRef({ started: 0, shown: 0 });
 
   /** Read the shop again. False once it has closed for good. */
@@ -98,7 +111,7 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
     try {
       const now = await api<Queue>("desk");
       const ids = new Set([
-        openTalk(now, wanted.current.me)?.conversation,
+        openTalk(now, wanted.current.me, wanted.current.way)?.conversation,
         wanted.current.picked ?? mostUrgent(now),
       ]);
       const found = await Promise.all(
@@ -177,12 +190,13 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
   if (trouble === "closed") return "closed";
   const person = customers?.find((c) => c.id === me);
   if (!customers || !desk || !person) return trouble ?? "opening";
-  const mine = openTalk(desk, me)?.conversation;
+  const mine = openTalk(desk, me, way)?.conversation;
   const shown = picked ?? mostUrgent(desk);
   return {
     customers,
     desk,
     me: person,
+    way,
     mine: (mine && read[mine]) || null,
     selected: (shown && read[shown]) || null,
     problem,
@@ -191,6 +205,11 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
     become: (id) => {
       wanted.current.me = id;
       setMe(id);
+      void look();
+    },
+    by: (next) => {
+      wanted.current.way = next;
+      setWay(next);
       void look();
     },
     select: (id) => {
@@ -202,6 +221,8 @@ export function useShop(): Shop | "opening" | "silent" | "closed" {
         const id = mine ?? (await api<Opened>("conversations", { customer_id: me })).id;
         await api(`conversations/${id}/messages`, { text });
       }),
+    mail: (text, subject) =>
+      attempt(() => api("mail", { customer_id: me, text, subject, answering: mine })),
     decide: (id, ref, decision) =>
       at(id, () => api(`desk/requests/${ref}`, { decision, by: STAFF })),
     take: (id) => at(id, () => api(`desk/conversations/${id}/take`, {})),

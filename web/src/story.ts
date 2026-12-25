@@ -1,4 +1,4 @@
-import type { Conversation, Queue, Request, Step, Talk } from "./types";
+import type { Conversation, Line, Queue, Request, ShopCustomer, Step, Talk } from "./types";
 
 export interface Group {
   name: string;
@@ -124,6 +124,34 @@ export function openers(customer: number, recorded: string[] | null): string[] {
   const all = OPENERS[customer] ?? [];
   return recorded ? all.filter((question) => recorded.includes(question)) : all;
 }
+
+/** What is in the customer's mailbox: what they wrote, and the answers that were sent. */
+export function arrived(lines: Line[]): Line[] {
+  return lines.filter((line) => line.email === "received" || line.email === "sent");
+}
+
+/** What the desk should know about an email of ours that is not simply there. */
+export function delivery(line: Line): string | null {
+  if (line.email === "waiting") return "Not sent yet";
+  return line.author !== "customer" && line.email === "refused" ? "Not delivered" : null;
+}
+
+export function draft(customer: ShopCustomer): { subject: string; text: string } {
+  const question = OPENERS[customer.id]?.[0];
+  return {
+    subject: SUBJECTS[customer.id] ?? "",
+    text: question ? `Hello,\n\n${question}\n\nThanks,\n${customer.name.split(" ")[0]}` : "",
+  };
+}
+
+const SUBJECTS: Record<number, string> = {
+  1: "Walking foot from order 1042",
+  2: "E6 on my Wrenfield 450",
+  3: "The pedal from order 1017",
+  4: "A different buttonhole foot",
+  5: "Quillon Q7 skipping stitches",
+  6: "A machine for quilting",
+};
 
 /** Something each customer has a reason to ask, for a visitor who has just walked in. */
 export const OPENERS: Record<number, string[]> = {

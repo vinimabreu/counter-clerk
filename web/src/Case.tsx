@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Act, Sources, Write } from "./parts";
-import { clock, day, daysBetween, decided, money, title, unbroken, words } from "./story";
+import { clock, day, daysBetween, decided, delivery, money, title, unbroken, words } from "./story";
 import type { Conversation, Request } from "./types";
 import type { Shop } from "./useShop";
 
@@ -55,6 +55,7 @@ export function Case(props: { shop: Shop; talk: Conversation; opened: boolean; b
           <Row name="Customer">
             {talk.customer.name}, {talk.customer.city}
           </Row>
+          {talk.subject && <Row name="By email">{talk.subject}</Row>}
           {request ? (
             <Facts request={request} today={shop.desk.today} />
           ) : (
@@ -83,6 +84,7 @@ export function Case(props: { shop: Shop; talk: Conversation; opened: boolean; b
               <p>
                 {m.name}
                 {m.recorded && ", recorded"} <time>{clock(m.at)}</time>
+                {delivery(m) && <strong>{delivery(m)}</strong>}
               </p>
               <div>
                 <blockquote>{unbroken(m.body)}</blockquote>
@@ -116,7 +118,7 @@ export function Case(props: { shop: Shop; talk: Conversation; opened: boolean; b
         {talk.state === "person" && (
           <footer>
             <Write
-              label={`Write to ${first}`}
+              label={talk.channel === "email" ? `Email ${first}` : `Write to ${first}`}
               button="Send"
               send={(text) => shop.reply(talk.id, text)}
             />
