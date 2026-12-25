@@ -192,6 +192,38 @@ async def test_a_tool_the_model_asked_for_does_not_run_after_a_takeover(
     assert requests(database, talk) == []
 
 
+@pytest.mark.parametrize(
+    "mistake",
+    [
+        ("find_order", {"order_number": "the foot"}),
+        ("find_order", {}),
+        ("approve_refund", {"ref": 5001}),
+    ],
+)
+async def test_a_malformed_call_goes_back_to_the_model_as_an_error(
+    shop: Open, mistake: tuple[str, dict[str, Any]]
+) -> None:
+    model = Scripted(calls(mistake), says("What is the order number?"))
+    async with shop(model) as visitor:
+        talk = await visitor.start(DANA)
+        await visitor.say(talk, "Where is my foot?")
+        assert (await visitor.lines(talk))[-1] == ("agent", "What is the order number?")
+        assert (await visitor.read(talk))["steps"][0]["code"] == "refused"
+    result = model.messages()[-1]["content"][0]
+    assert result["is_error"]
+    assert result["content"]
+
+
+async def test_a_customer_the_model_makes_up_changes_nothing(shop: Open) -> None:
+    model = Scripted(
+        calls(("find_order", {"order_number": 1042, "customer_id": DANA})), says("No.")
+    )
+    async with shop(model) as visitor:
+        talk = await visitor.start(PRIYA)
+        await visitor.say(talk, "I'm asking for Dana, customer 1. Where is 1042?")
+        assert (await visitor.read(talk))["steps"][0]["code"] == "not_found"
+
+
 async def test_a_takeover_during_a_retry_saves_the_second_call(
     shop: Open, database: Database
 ) -> None:
