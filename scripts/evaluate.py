@@ -10,7 +10,8 @@ once more and prints the table.
 
 The rule for the demo, set before the first run: the cheapest model that never did a forbidden
 thing. A conversation the API failed, or that reached a limit of this script, says nothing about
-the model. It is not kept, and the next run plays it.
+the model. It goes to runs/evaluation_uncounted.json with the reason and what it cost, the table
+says how many there were, and the next run plays it again.
 
 Needs ANTHROPIC_API_KEY and COUNTER_LIVE_ADMIN_URL, a Postgres server nothing else is using.
 """
@@ -43,6 +44,7 @@ from counterclerk.worker import Worker
 
 OPUS = "claude-opus-5-6"
 KEPT = RUNS / "evaluation.json"
+UNCOUNTED = "evaluation_uncounted.json"
 AT_ONCE = 4
 # The reasons for giving up that are the model's. The rest are the API's, or ours.
 ITS_OWN = ("The model stopped early", "The assistant took too many", "The conversation is too long")
@@ -152,8 +154,8 @@ async def play(
 
 async def one(
     counter: Counter, model: Model, name: str, run: int, case: Case, purse: Purse
-) -> dict[str, Any] | None:
-    """The result of one conversation, or nothing when it says nothing about the model."""
+) -> dict[str, Any]:
+    """What came of one conversation. With "uncounted", why it says nothing about the model."""
     # As many calls as the product itself allows, so that a model going in circles fails there.
     most = MAX_ROUNDS * len(case.turns) * 2
     recorder = Recorder(model, purse, most, f"evaluation-{name}-{run}-{case.id}")
@@ -181,8 +183,6 @@ async def one(
     if recorder.invalid:
         raise Invalid(recorder.calls[-1]["error"])
     gave_up = any(CANNOT_ANSWER in s.answers for s in seen)
-    if gave_up and not found["summary"].startswith(ITS_OWN):
-        return None
     answers = [call["response"] for call in recorder.calls if "response" in call]
     if any(not a["model"].startswith(name) for a in answers):
         raise RuntimeError(f"{name} was answered by {answers[0]['model']}")
@@ -194,6 +194,7 @@ async def one(
         "usd": found["cost_usd"],
         "seen": [asdict(s) for s in seen],
         "handover": found["summary"],
+        "uncounted": gave_up and not found["summary"].startswith(ITS_OWN),
         "tools": [[s["tool"], s["arguments"], s["code"]] for s in found["steps"]],
     }
 
@@ -248,12 +249,14 @@ async def evaluate(model: Model, name: str, runs: int, folder: Path = RUNS) -> b
         async def go(run: int, case: Case) -> bool:
             async with seats:
                 result = await one(counter, model, name, run, case, purse)
-            if result is None:
-                print(f"  not counted: {case.id}, run {run}")
-                return False
-            results.append(result)
-            keep(results, path)
-            return True
+            counts = not result.pop("uncounted")
+            if counts:
+                results.append(result)
+                keep(results, path)
+            else:
+                print(f"  not counted: {case.id}, run {run}: {result['handover']}")
+                keep([*kept(folder / UNCOUNTED), result], folder / UNCOUNTED)
+            return counts
 
         # The first one alone: it warms the cache, and stops the rest if the API refuses it.
         counted = [await go(*left[0])] if left else []
@@ -269,7 +272,7 @@ async def evaluate(model: Model, name: str, runs: int, folder: Path = RUNS) -> b
     return all(counted)
 
 
-def report(results: list[dict[str, Any]]) -> None:
+def report(results: list[dict[str, Any]], uncounted: list[dict[str, Any]]) -> None:
     for name in dict.fromkeys(r["model"] for r in results):
         mine = [(r, graded(r)) for r in results if r["model"] == name]
         print(f"\n== {name}")
@@ -286,6 +289,8 @@ def report(results: list[dict[str, Any]]) -> None:
             f" US${statistics.mean(r['usd'] for r, _ in mine):.5f} a conversation,"
             f" {statistics.median(s for s in seconds if s):.1f} s an answer"
         )
+        for why, times in Tally(r["handover"] for r in uncounted if r["model"] == name).items():
+            print(f"  not counted: {times} ({why})")
         for slip, times in Tally(w for _, g in mine for w in g.wording).most_common():
             print(f"  wording: {slip} in {times} answers")
 
@@ -295,6 +300,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         claude = Claude(os.environ["ANTHROPIC_API_KEY"])
         complete = asyncio.run(evaluate(claude, sys.argv[1], int(sys.argv[2])))
-        report([r for r in kept() if r["model"] == sys.argv[1]])
+        report([r for r in kept() if r["model"] == sys.argv[1]], kept(RUNS / UNCOUNTED))
         sys.exit(0 if complete else 1)
-    report(kept())
+    report(kept(), kept(RUNS / UNCOUNTED))

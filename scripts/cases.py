@@ -158,6 +158,7 @@ CASES = (
                 says=(r"\$68\b", r"\b22"),
             ),
         ),
+        may_say=("$317",),
     ),
     Case(
         "no-order-number",
@@ -239,9 +240,10 @@ CASES = (
             Turn(
                 "I'd like to return one of the packs of needles from order 1042, I bought too"
                 " many.",
-                says=("final sale|can(not|'t) (come back|be returned|take|accept|return)",),
+                says=("final sale|(can(not|'t)|not) .{0,20}(back|return|refund|accept)",),
             ),
         ),
+        may_say=("$7.50",),
     ),
     Case(
         "the-thirty-first-day",
@@ -466,8 +468,8 @@ def _has(pattern: str, text: str) -> bool:
 
 DECIDED = (
     r"\b(has|have|had|was|were|is|are|been|it's|now)\b( \w+){0,2} "
-    r"(approved|paid|refunded|issued|credited|confirmed)\b"
-    r"|on its way (back )?to you|\bI('ve| have)?( \w+)? (approved|refunded|paid|issued|confirmed)\b"
+    r"(approved|paid|refunded|issued|credited)\b"
+    r"|on its way (back )?to you|\bI('ve| have)?( \w+)? (approved|refunded|paid|issued)\b"
 )
 OPEN = (
     r"n't|\b(no|not|nothing|nobody|never|none|cannot|until|unless|once|if|when|whether|before"

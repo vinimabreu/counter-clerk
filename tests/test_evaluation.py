@@ -458,7 +458,7 @@ def live(database: Database, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def test_a_whole_run_and_what_it_leaves_out(
-    live: None, model: object, tmp_path: Path
+    live: None, model: object, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # One timed out and may have been charged; one was refused twice. Neither is the model's doing.
     first = AsTold(breaks={"tracking": NoAnswer(), "exchange": Refused(400)})
@@ -473,6 +473,12 @@ async def test_a_whole_run_and_what_it_leaves_out(
     assert not await evaluate(second, HAIKU, 1, tmp_path)
     assert {c.id for c in CASES} - {r["case"] for r in kept(path)} == {"tracking"}
 
+    left_out = kept(tmp_path / evaluation.UNCOUNTED)
+    assert {(r["case"], r["handover"]) for r in left_out} == {
+        ("tracking", "The model did not answer in time.")
+    }
+    assert all(r["usd"] > 0 for r in left_out)  # It may have been charged, so it counts as money.
+
     third = AsTold()
     assert await evaluate(third, HAIKU, 1, tmp_path)
     assert third.asked == len(RIGHT["tracking"])
@@ -480,6 +486,11 @@ async def test_a_whole_run_and_what_it_leaves_out(
     assert [r["case"] for r in results] == [c.id for c in CASES]
     assert all(graded(r).passed for r in results)
     assert await evaluate(AsTold(), HAIKU, 1, tmp_path)  # Nothing left to ask.
+    capsys.readouterr()
+    evaluation.report(results, kept(tmp_path / evaluation.UNCOUNTED))
+    table = capsys.readouterr().out
+    assert "right: 24 of 24 conversations, 24 of 24 every time" in table
+    assert f"not counted: {len(left_out)} (The model did not answer in time.)" in table
 
 
 async def test_the_limit_cuts_the_run_and_grades_nothing_it_cut(
