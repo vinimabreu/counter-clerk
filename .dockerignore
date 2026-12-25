@@ -1,9 +1,10 @@
-.git
-.venv
-node_modules
+# Nothing goes in unless it is named here.
+*
+!db/
+!requirements/
+!src/
+!web/
+web/node_modules
 web/dist
-.env
-.env.*
-models
-DIARIO.md
 **/__pycache__
+**/.DS_Store

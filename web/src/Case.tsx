@@ -130,7 +130,11 @@ function Facts({ request: r, today }: { request: Request; today: string }) {
   return (
     <>
       <Row name="Order">{r.order_number}</Row>
-      {r.status !== "pending" && <Row name={r.kind === "refund" ? "Refund of" : "Exchange of"}>{r.item}</Row>}
+      {r.status !== "pending" && (
+        <Row name={r.kind === "refund" ? "Refund" : "Exchange"}>
+          {r.item}, {r.amount}
+        </Row>
+      )}
       {r.replacement && <Row name="Swap for">{r.replacement}</Row>}
       {r.delivered_on && (
         <Row name="Delivered">

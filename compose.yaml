@@ -1,0 +1,78 @@
+# The whole shop on one machine: docker compose up --build, then http://localhost:8000
+# The values with no default come from .env. See .env.example.
+name: counter-clerk
+
+x-app: &app
+  build: .
+  image: counter-clerk
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+x-until-healthy: &until-healthy
+  interval: 30s
+  timeout: 3s
+  start_period: 60s
+  start_interval: 1s
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *until-healthy
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+    restart: unless-stopped
+
+  # The only one that gets the administrator's password, and it ends as soon as it is done.
+  migrate:
+    <<: *app
+    command: [python, -m, counterclerk.migrate]
+    environment:
+      ADMIN_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?}@db/postgres
+      COUNTER_APP_PASSWORD: ${COUNTER_APP_PASSWORD:?}
+      COUNTER_TOOLS_PASSWORD: ${COUNTER_TOOLS_PASSWORD:?}
+    depends_on:
+      db: {condition: service_healthy}
+
+  tools:
+    <<: *app
+    command: [uvicorn, --factory, counterclerk.tools_server:from_env, --host, 0.0.0.0, --port, "8001", --no-access-log]
+    environment:
+      TOOLS_DATABASE_URL: postgresql://counter_tools:${COUNTER_TOOLS_PASSWORD:?}@db/postgres
+      TOOLS_TOKEN_SECRET: ${TOOLS_TOKEN_SECRET:?}
+      TOOLS_ALLOWED_HOSTS: tools:8001
+    healthcheck:
+      <<: *until-healthy
+      test: [CMD, python, -c, 'import urllib.request as u; u.urlopen("http://127.0.0.1:8001/health", timeout=2)']
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    command: [uvicorn, --factory, counterclerk.api:from_env, --host, 0.0.0.0, --port, "8000", --no-access-log]
+    environment:
+      APP_DATABASE_URL: postgresql://counter_app:${COUNTER_APP_PASSWORD:?}@db/postgres
+      TOOLS_URL: http://tools:8001/mcp
+      TOOLS_TOKEN_SECRET: ${TOOLS_TOKEN_SECRET:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?}
+      AGENT_MODEL: ${AGENT_MODEL:-claude-haiku-5-5}
+      SPEND_CAP_DAY_USD: ${SPEND_CAP_DAY_USD:-1.00}
+      SPEND_CAP_MONTH_USD: ${SPEND_CAP_MONTH_USD:-10.00}
+      INSECURE_COOKIE: ${INSECURE_COOKIE:-0}
+    healthcheck:
+      <<: *until-healthy
+      test: [CMD, python, -c, 'import urllib.request as u; u.urlopen("http://127.0.0.1:8000/health", timeout=2)']
+    depends_on:
+      tools: {condition: service_healthy}
+    ports: ["127.0.0.1:${PORT:-8000}:8000"]
+    restart: unless-stopped
+
+volumes:
+  db:
