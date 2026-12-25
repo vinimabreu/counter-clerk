@@ -1,14 +1,15 @@
 """Three real conversations per model, with a hard limit on calls and on money.
 
-    python scripts/live_round.py
+    PYTHONPATH=src python scripts/live_round.py
 
 Needs ANTHROPIC_API_KEY and COUNTER_LIVE_ADMIN_URL, a Postgres server nothing else is using. The
 round is at most 20 calls and US$0.30, counted across every run of this script, and it ends at the
-first request the API calls invalid. A summary goes to runs/, and every request and answer to
-runs/raw/, which stays out of git.
+first request the API calls invalid. Every request and answer is kept in runs/raw/, out of git,
+with a summary next to them.
 """
 
 import asyncio
+import copy
 import json
 import logging
 import os
@@ -81,7 +82,8 @@ class Recorder:
         )
         if self.cut:
             raise Refused(0)  # Not sent, so nothing to pay for.
-        call: dict[str, Any] = {"request": request}
+        # A copy, because the agent keeps adding to the list of messages it sent.
+        call: dict[str, Any] = {"request": copy.deepcopy(request)}
         self.calls.append(call)
         self._purse.add(1, worst_case(request))
         path = RUNS / "raw" / f"{self._name}-{len(self.calls):02}.json"
@@ -268,7 +270,7 @@ async def main(make: Callable[[str], Model]) -> bool:
     finally:
         summary["round_total"] = {"calls": purse.calls, "usd": purse.micros / 1e6}
         print(f"round {ROUND} so far: {purse.calls} calls, US${purse.micros / 1e6:.4f}")
-        (RUNS / f"live-{started}.json").write_text(json.dumps(summary, indent=1) + "\n")
+        (RUNS / "raw" / f"{started}-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
         server.should_exit = True
         await serving
     checked = [ok for m in summary["models"].values() for ok in m["checks"].values()]

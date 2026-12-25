@@ -55,6 +55,11 @@ came back stays charged in full, because it may have been. The caps live in Post
 so parallel conversations cannot spend the same last cent, and deleting a visitor's shop does not
 give the money back.
 
+The first real round was 20 calls on 2026-12-24: the same three conversations (an order that belongs
+to someone else, a refund, a repair booking) on Haiku 5.5 and on Sonnet 5.6. It cost US$0.0229, and
+no call cost more than was set aside for it. That is a check that the pieces fit the real API, not a
+measure of how good the answers are. `scripts/live_round.py` repeats it, with its own limits.
+
 ## Run it
 
 Python 3.14 and a Postgres 17 you can throw away:
