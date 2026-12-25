@@ -103,8 +103,9 @@ person's, and the news about a refund.
   as a "read" mark, so a person who opens an email first does not hide it. One that comes in twice
   is known by its Message-ID.
 - **An answer waits until it is sent.** It is stored first, and a mail server that is down only
-  delays it. One that is turned down, or put off for a whole day, goes to a person. If this stops between sending an answer and noting that it was sent, the same email
-  goes out again under the same Message-ID, so a customer may see that one twice.
+  delays it. One that is turned down, or put off for a whole day, goes to a person. If this stops
+  between sending an answer and noting that it was sent, the same email goes out again under the
+  same Message-ID, so a customer may see that one twice.
 - **The "From" line is not believed.** Anybody can type one. In a real mailbox, an email reaches the
   assistant only if that mailbox's own server says that DMARC passed for the sender's domain.
   Otherwise a person gets it, with a note that says why. Answers go to the address on file, never
