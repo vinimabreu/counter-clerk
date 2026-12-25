@@ -10,17 +10,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from ipaddress import IPv6Address, ip_address, ip_network
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, LiteralString
 from uuid import UUID, uuid4
 
+import httpx2
 import jwt
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Response
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Path, Response
 from fastapi import Request as HttpRequest
 from fastapi.responses import JSONResponse, PlainTextResponse
 from psycopg import errors
 from pydantic import BaseModel, StringConstraints
 
-from counterclerk import cited, transcript
+from counterclerk import cited, crm, outside, transcript
 from counterclerk.agent import Agent
 from counterclerk.db import Conn, ShopClosed, in_shop, make_pool
 from counterclerk.desk import (
@@ -33,12 +34,15 @@ from counterclerk.desk import (
     Request,
     SandboxPayments,
 )
+from counterclerk.hubspot import HubSpot
 from counterclerk.identity import Identity, check_secret
-from counterclerk.mailbox import Mailbox, NotNow, Post, Refused, Unreachable
+from counterclerk.mailbox import Mailbox, Post
 from counterclerk.mailroom import Mailroom, MailSettings
 from counterclerk.model import Claude, Model
+from counterclerk.outside import Outside, OutsideSettings
 from counterclerk.panel import ApiIsNotKept, Panel
 from counterclerk.recorded import Recordings
+from counterclerk.rounds import NotNow, Refused, Unreachable
 from counterclerk.rules import dollars
 from counterclerk.spend import Meter
 from counterclerk.worker import Worker
@@ -90,6 +94,9 @@ class Settings(BaseModel):
     address_header: str = ""
     """The header a proxy of ours writes the visitor's address in. Empty: no limit by address."""
     mail: MailSettings | None = None
+    outside: OutsideSettings | None = None
+    hubspot_key: str = ""
+    """Empty: nothing leaves the shop for a CRM."""
 
 
 class ShopOrder(BaseModel):
@@ -102,7 +109,9 @@ class ShopOrder(BaseModel):
 class ShopCustomer(BaseModel):
     id: int
     name: str
+    email: str
     city: str
+    """Empty for somebody who only filled in a form."""
     orders: list[ShopOrder]
 
 
@@ -132,6 +141,14 @@ class PersonSaid(BaseModel):
     text: Text
 
 
+class Enquired(BaseModel):
+    """Where an enquiry from outside went, whether it is new or was sent again."""
+
+    conversation: UUID
+    state: transcript.State
+    """With "needs_person" nobody has answered, and the workflow may want to say so."""
+
+
 class Decided(BaseModel):
     decision: Decision
     by: Name
@@ -145,8 +162,8 @@ class Line(BaseModel):
     body: str
     sources: list[transcript.Source]
     recorded: bool
-    email: Literal["received", "unproven", "waiting", "sent", "refused"] | None
-    """Where the email that carries it is. Empty in a chat."""
+    delivery: Literal["received", "unproven", "waiting", "sent", "refused"] | None
+    """Where the email that carries it is, or what the workflow made of it. Empty in a chat."""
     at: datetime
 
 
@@ -169,6 +186,8 @@ class Conversation(BaseModel):
     messages: list[Line]
     steps: list[Step]
     requests: list[Request]
+    crm: list[crm.Filed]
+    """What of it is in the CRM, when there is one."""
     cost_usd: float
 
 
@@ -178,6 +197,7 @@ def create_app(
     model: Model,
     payments: Payments | None = None,
     post: Post | None = None,
+    transport: httpx2.AsyncBaseTransport | None = None,
     panel: pathlib.Path = PANEL,
     sweep: bool = True,
 ) -> FastAPI:
@@ -200,21 +220,28 @@ def create_app(
     if mail := settings.mail:
         post = post or Mailbox(mail.address, mail.password, mail.imap, mail.smtp)
         mailroom = Mailroom(pool, worker, mail, post)
+    door = Outside(pool, settings.outside, transport) if settings.outside else None
+    hubspot = HubSpot(settings.hubspot_key, transport) if settings.hubspot_key else None
+    records = crm.Crm(pool, hubspot) if hubspot else None
+    others = [other for other in (mailroom, door, records) if other]
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         async with pool:
-            running = [asyncio.create_task(worker.run())] if sweep else []
-            if sweep and mailroom:
-                running.append(asyncio.create_task(mailroom.run()))
+            running = [asyncio.create_task(o.run()) for o in (worker, *others)] if sweep else []
             yield
             for task in running:
                 task.cancel()
             await worker.stop()
+            for client in (door, records):
+                if client:
+                    await client.close()
 
     app = FastAPI(title="counter-clerk", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.worker = worker
     app.state.mailroom = mailroom
+    app.state.door = door
+    app.state.records = records
     app.add_middleware(ApiIsNotKept)
 
     def visiting(visit: Annotated[str | None, Cookie()] = None) -> UUID:
@@ -278,7 +305,7 @@ def create_app(
     @app.get("/api/shop")
     async def customers(visit: Visit) -> list[ShopCustomer]:
         async with in_shop(pool, visit) as (conn, _):
-            return await _customers(conn)
+            return await _customers(conn, "not k.self_named")
 
     @app.post("/api/conversations", status_code=201)
     async def start(visit: Visit, new: NewConversation) -> Opened:
@@ -335,6 +362,22 @@ def create_app(
                 raise HTTPException(503, "The mail server is not answering.") from error
             return {"ok": True}
 
+    if door:
+
+        @app.post("/api/shops/{shop}/enquiries", status_code=202)
+        async def enquire(
+            shop: UUID, enquiry: outside.Enquiry, authorization: Annotated[str, Header()] = ""
+        ) -> Enquired:
+            """For the workflow, which has a key and no visit."""
+            if not door.knows(authorization):
+                raise HTTPException(401, "That key is not ours.")
+            async with in_shop(pool, shop) as (conn, _):
+                taken = await outside.take(conn, shop, enquiry)
+                if taken.new:
+                    await _count(conn, "message", MESSAGES_PER_VISIT)
+            worker.answer(Identity(shop, taken.customer, taken.conversation))
+            return Enquired(conversation=taken.conversation, state=taken.state)
+
     @app.get("/api/conversations/{conversation}")
     async def read(visit: Visit, conversation: UUID) -> Conversation:
         async with in_shop(pool, visit) as (conn, _):
@@ -351,7 +394,9 @@ def create_app(
                 "select m.seq, m.author, m.author_name as name, m.body, m.sources, m.recorded,"
                 " case when c.channel = 'email' then"
                 "  case when e.state is null or e.state = 'ready' then 'waiting' else e.state end"
-                " end as email, m.created_at as at"
+                " when c.enquiry is not null then case when m.author = 'customer' then 'received'"
+                "  else coalesce(m.told, 'waiting') end"
+                " end as delivery, m.created_at as at"
                 " from shop.messages m join shop.conversations c"
                 " on c.workspace_id = m.workspace_id and c.id = m.conversation_id"
                 " left join shop.emails e"
@@ -367,8 +412,9 @@ def create_app(
                 (conversation,),
             )
             turns = [(r["created_at"], json.loads(r["content"])) for r in await cursor.fetchall()]
-            [customer] = await _customers(conn, about["customer_id"])
+            [customer] = await _customers(conn, "k.id = %s", about["customer_id"])
             requests = await desk.requests_in(conn, conversation)
+            in_crm = await records.filed(conn, conversation) if records else []
         return Conversation(
             id=conversation,
             customer=customer,
@@ -376,6 +422,7 @@ def create_app(
             subject=about["subject"],
             summary=about["summary"],
             requests=requests,
+            crm=in_crm,
             state=about["state"],
             working=about["working"],
             messages=lines,
@@ -446,30 +493,35 @@ async def _count(conn: Conn, what: str, most: int) -> None:
         raise HTTPException(429, f"This visit had its {most} {what}s.")
 
 
-async def _customers(conn: Conn, only: int | None = None) -> list[ShopCustomer]:
+async def _customers(conn: Conn, where: LiteralString, *args: object) -> list[ShopCustomer]:
     cursor = await conn.execute(
-        """
-        select k.id, k.name, k.city, o.id as number, o.status,
+        f"""
+        select k.id, k.name, k.email, k.city, o.id as number, o.status,
           string_agg(p.name, ', ' order by l.line_no) as items, sum(l.total_cents)::int as cents
         from shop.customers k
-        join shop.orders o on o.workspace_id = k.workspace_id and o.customer_id = k.id
-        join shop.order_lines l on l.workspace_id = o.workspace_id and l.order_id = o.id
-        join shop.products p on p.workspace_id = l.workspace_id and p.sku = l.sku
-        where %(only)s::int is null or k.id = %(only)s
-        group by k.id, k.name, k.city, o.id, o.status order by k.id, o.id
-        """,
-        {"only": only},
+        left join shop.orders o on o.workspace_id = k.workspace_id and o.customer_id = k.id
+        left join shop.order_lines l on l.workspace_id = o.workspace_id and l.order_id = o.id
+        left join shop.products p on p.workspace_id = l.workspace_id and p.sku = l.sku
+        where {where}
+        group by k.id, k.name, k.email, k.city, o.id, o.status order by k.id, o.id
+        """,  # noqa: S608 (constants from this file)
+        args,
     )
     found: dict[int, ShopCustomer] = {}
     for r in await cursor.fetchall():
         customer = found.setdefault(
-            r["id"], ShopCustomer(id=r["id"], name=r["name"], city=r["city"], orders=[])
+            r["id"],
+            ShopCustomer(id=r["id"], name=r["name"], email=r["email"], city=r["city"], orders=[]),
         )
-        customer.orders.append(
-            ShopOrder(
-                number=r["number"], status=r["status"], items=r["items"], total=dollars(r["cents"])
+        if r["number"]:
+            customer.orders.append(
+                ShopOrder(
+                    number=r["number"],
+                    status=r["status"],
+                    items=r["items"],
+                    total=dollars(r["cents"]),
+                )
             )
-        )
     return list(found.values())
 
 
@@ -519,6 +571,12 @@ def from_env() -> FastAPI:
         )
         if env.get("MAIL_ADDRESS")
         else None,
+        outside=OutsideSettings(
+            key=env["OUTSIDE_KEY"], url=env["OUTSIDE_URL"], url_key=env["OUTSIDE_URL_KEY"]
+        )
+        if env.get("OUTSIDE_URL")
+        else None,
+        hubspot_key=env.get("HUBSPOT_KEY", ""),
     )
     return create_app(
         settings,

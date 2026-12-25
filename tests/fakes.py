@@ -13,7 +13,8 @@ from anthropic.types import Message
 from fastapi import FastAPI
 
 from counterclerk import letter
-from counterclerk.mailbox import Arrived, Unreachable
+from counterclerk.mailbox import Arrived
+from counterclerk.rounds import Unreachable
 
 USAGE = {"input_tokens": 40, "cache_creation_input_tokens": 60, "cache_read_input_tokens": 3000}
 

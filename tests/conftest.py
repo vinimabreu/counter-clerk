@@ -12,6 +12,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx2
 import psycopg
 import pytest
 import uvicorn
@@ -163,6 +164,7 @@ def shop(database: Database, tools_url: str, monkeypatch: pytest.MonkeyPatch) ->
         model: Scripted,
         payments: Payments | None = None,
         post: Postbox | None = None,
+        transport: httpx2.AsyncBaseTransport | None = None,
         **settings: Any,
     ) -> AsyncIterator[Visitor]:
         database.as_admin("truncate spend.calls, spend.visitors")
@@ -180,6 +182,7 @@ def shop(database: Database, tools_url: str, monkeypatch: pytest.MonkeyPatch) ->
             model=model,
             payments=payments,
             post=post,
+            transport=transport,
             sweep=False,
         )
         async with app.router.lifespan_context(app):

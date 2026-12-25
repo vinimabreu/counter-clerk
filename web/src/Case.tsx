@@ -1,6 +1,17 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Act, Sources, Write } from "./parts";
-import { clock, day, daysBetween, decided, delivery, money, title, unbroken, words } from "./story";
+import {
+  clock,
+  day,
+  daysBetween,
+  decided,
+  delivery,
+  inHubSpot,
+  money,
+  title,
+  unbroken,
+  words,
+} from "./story";
 import type { Conversation, Request } from "./types";
 import type { Shop } from "./useShop";
 
@@ -53,9 +64,10 @@ export function Case(props: { shop: Shop; talk: Conversation; opened: boolean; b
         </p>
         <dl className="facts">
           <Row name="Customer">
-            {talk.customer.name}, {talk.customer.city}
+            {[talk.customer.name, talk.customer.city].filter(Boolean).join(", ")}
           </Row>
           {talk.subject && <Row name="By email">{talk.subject}</Row>}
+          {talk.channel === "n8n" && <Row name="By web form">{talk.customer.email}</Row>}
           {request ? (
             <Facts request={request} today={shop.desk.today} />
           ) : (
@@ -65,6 +77,7 @@ export function Case(props: { shop: Shop; talk: Conversation; opened: boolean; b
               </Row>
             ))
           )}
+          {talk.crm.length > 0 && <Row name="In HubSpot">{inHubSpot(talk.crm)}</Row>}
           <Row name="Assistant cost">{money(talk.cost_usd)}</Row>
         </dl>
         <h3>What the assistant did</h3>

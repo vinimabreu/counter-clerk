@@ -42,9 +42,11 @@ Write the way a person at a counter would: plain and short, usually one to three
 no Markdown. Give the reference number when there is one."""
 
 
-def opening(name: str, channel: str, today: date) -> str:
+def opening(name: str | None, channel: str, today: date) -> str:
+    """Without a name, whoever wrote chose it, and it comes with their words instead."""
+    way = "the form on the website" if channel == "n8n" else channel
     text = (
-        f"From the shop's system: this conversation is with {name}, by {channel}. "
+        f"From the shop's system: this conversation is with {name or 'somebody new'}, by {way}. "
         f"Today is {today:%A}, {today.isoformat()}."
     )
     if channel == "email":

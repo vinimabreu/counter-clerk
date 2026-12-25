@@ -261,7 +261,8 @@ class Agent:
                 update shop.conversations c set prefix_sha256 = coalesce(prefix_sha256, %s)
                 from shop.customers k
                 where c.id = %s and k.workspace_id = c.workspace_id and k.id = c.customer_id
-                returning k.name, c.channel, c.prefix_sha256
+                returning case when not k.self_named then k.name end as name, c.channel,
+                  c.prefix_sha256
                 """,
                 (prefix, who.conversation),
             )
@@ -277,9 +278,11 @@ class Agent:
         async with in_shop(self._pool, who.workspace) as (conn, _):
             await self._hold(conn, who, turn)
             cursor = await conn.execute(
-                "select m.seq, m.author, m.body, m.seq = 1 as first, c.subject"
+                "select m.seq, m.author, m.body, m.seq = 1 as first, c.subject,"
+                " case when k.self_named then k.name end as name"
                 " from shop.messages m join shop.conversations c"
                 " on c.workspace_id = m.workspace_id and c.id = m.conversation_id"
+                " join shop.customers k on k.workspace_id = c.workspace_id and k.id = c.customer_id"
                 " where c.id = %s and not m.seen order by m.seq",
                 (who.conversation,),
             )
@@ -287,9 +290,11 @@ class Agent:
             said = [m["body"] for m in unread if m["author"] == "customer"]
             if not said:
                 raise GiveUp("There was nothing to answer.")
-            if unread[0]["first"] and unread[0]["subject"]:
-                # The customer wrote it, so it stays with the customer's words.
-                said[0] = f"Subject: {unread[0]['subject']}\n\n{said[0]}"
+            if unread[0]["first"]:
+                # The customer wrote these, so they stay with the customer's words.
+                wrote = {"Name": unread[0]["name"], "Subject": unread[0]["subject"]}
+                if head := "\n".join(f"{what}: {it}" for what, it in wrote.items() if it):
+                    said[0] = f"{head}\n\n{said[0]}"
             await self._append(conn, who, "user", [{"type": "text", "text": s} for s in said])
             first = [opening] if unread[0]["first"] else []
             if shop := [m["body"] for m in unread if m["author"] == "shop"]:

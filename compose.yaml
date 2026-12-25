@@ -93,6 +93,10 @@ services:
       MAIL_IMAP: imap://mail:3143
       MAIL_SMTP: smtp://mail:3025
       MAIL_CHECKED_BY: nobody  # Nobody outside can reach that server.
+      HUBSPOT_KEY: ${HUBSPOT_KEY:-}
+      OUTSIDE_KEY: ${OUTSIDE_KEY:-}
+      OUTSIDE_URL: ${OUTSIDE_URL:-}
+      OUTSIDE_URL_KEY: ${OUTSIDE_URL_KEY:-}
     healthcheck:
       <<: *until-healthy
       test: [CMD, python, -c, 'import urllib.request as u; u.urlopen("http://127.0.0.1:8000/health", timeout=2)']

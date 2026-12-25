@@ -1,4 +1,4 @@
-import { clock, grouped, money } from "./story";
+import { WAY, clock, grouped, money } from "./story";
 import type { Shop } from "./useShop";
 
 export function Queue({ shop, open }: { shop: Shop; open(conversation: string): void }) {
@@ -22,7 +22,7 @@ export function Queue({ shop, open }: { shop: Shop; open(conversation: string): 
               >
                 <span>
                   <b>{t.customer}</b>
-                  {t.channel === "email" && <small> by email</small>}
+                  {WAY[t.channel] && <small> {WAY[t.channel]}</small>}
                 </span>
                 <span className="amount">{request?.amount ?? clock(t.at)}</span>
                 <span className="last">

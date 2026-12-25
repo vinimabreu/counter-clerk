@@ -64,7 +64,7 @@ def test_every_table_is_locked_down_and_no_role_can_delete(database: Database) -
         "select relname, relrowsecurity and relforcerowsecurity, pg_get_userbyid(relowner)"
         " from pg_class where relnamespace = 'shop'::regnamespace and relkind = 'r'"
     )
-    assert len(rows) == 15
+    assert len(rows) == 16
     assert {(secured, owner) for _, secured, owner in rows} == {(True, "counter_owner")}
     assert (
         database.as_admin(
@@ -89,12 +89,12 @@ def test_without_a_shop_there_is_nothing_to_see(
         str(name)
         for (name,) in database.as_admin(
             "select relname from pg_class"
-            " where relnamespace = 'shop'::regnamespace and relkind = 'r'"
+            " where relnamespace = 'shop'::regnamespace and relkind in ('r', 'v')"
             " and has_table_privilege(%s, oid, 'select')",
             f"counter_{role}",
         )
     ]
-    assert len(tables) == {"app": 15, "tools": 11}[role]
+    assert len(tables) == {"app": 17, "tools": 11}[role]
     template = Identity(UUID(int=0), DANA, uuid4())
     for who in (None, template):
         with session(getattr(database, role), who) as conn:

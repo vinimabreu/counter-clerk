@@ -11,22 +11,13 @@ from typing import NamedTuple, Self
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
-from psycopg import errors
-from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, model_validator
 
 from counterclerk import letter, transcript
 from counterclerk.db import Conn, Pool, ShopClosed, in_shop
 from counterclerk.identity import Identity
-from counterclerk.mailbox import (
-    PORTS,
-    Arrived,
-    NotNow,
-    Post,
-    Refused,
-    Unreachable,
-    is_address,
-)
+from counterclerk.mailbox import PORTS, Arrived, Post, is_address
+from counterclerk.rounds import NOT_ITS_FAULT, NotNow, Refused, Rounds
 from counterclerk.worker import Worker
 
 log = logging.getLogger(__name__)
@@ -35,11 +26,9 @@ SHOP = "Pennywhistle Sewing"
 # From one customer, before a person has a look. Two machines that answer each other get here in
 # minutes, and nobody else does.
 EMAILS_AN_HOUR = 10
-AFTER_TROUBLE_SECONDS = 30
 NOBODY = "nobody"
 CUT = "\n\n[The rest of this email is not shown.]"
 DEMO = re.compile(r"[^+]+\+([0-9a-f]{32})@.+")
-NOT_THE_EMAILS_FAULT = (errors.OperationalError, PoolTimeout, Unreachable)
 
 
 class MailSettings(BaseModel):
@@ -90,7 +79,7 @@ class Mailroom:
         self._worker = worker
         self._settings = settings
         self._post = post
-        self._nudge = asyncio.Event()
+        self._rounds = Rounds(settings.every_seconds, self.collect, self.deliver)
 
     @property
     def demo(self) -> bool:
@@ -103,26 +92,10 @@ class Mailroom:
         return f"{name}+{workspace.hex}@{domain}"
 
     def look_now(self) -> None:
-        self._nudge.set()
+        self._rounds.now()
 
     async def run(self) -> None:
-        while True:
-            self._nudge.clear()
-            wait = self._settings.every_seconds
-            for step in (self.collect, self.deliver):
-                try:
-                    await step()
-                except (*NOT_THE_EMAILS_FAULT, NotNow) as error:
-                    log.warning("%s: %s", step.__name__, error)
-                    wait = AFTER_TROUBLE_SECONDS
-                except Exception:
-                    log.exception("%s failed", step.__name__)
-                    wait = AFTER_TROUBLE_SECONDS
-            try:
-                async with asyncio.timeout(wait):
-                    await self._nudge.wait()
-            except TimeoutError:
-                pass
+        await self._rounds.run()
 
     # In.
 
@@ -164,7 +137,7 @@ class Mailroom:
         """File one email. False leaves it, with a star, to the people who read the mailbox."""
         try:
             return await self._file(email.raw)
-        except NOT_THE_EMAILS_FAULT:
+        except NOT_ITS_FAULT:
             raise
         except _SeenBefore:
             return True
@@ -340,7 +313,7 @@ class Mailroom:
                 message, to = await self._compose(conn, workspace, conversation, name)
                 sender = self.address_of(workspace)
                 await asyncio.to_thread(self._post.send, message, sender, to)
-            except NOT_THE_EMAILS_FAULT:
+            except NOT_ITS_FAULT:
                 raise
             except Exception as error:
                 if isinstance(error, NotNow) and not row["old"]:

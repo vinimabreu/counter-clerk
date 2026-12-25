@@ -15,24 +15,14 @@ from email.message import EmailMessage
 from typing import NamedTuple, Protocol
 from urllib.parse import urlsplit
 
+from counterclerk.rounds import NotNow, Refused, Unreachable
+
 TIMEOUT = 20
 # Of each email. The words come first and the attachments, which nobody here opens, behind them.
 MOST_BYTES = 250_000
 AT_ONCE = 20
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 PORTS = {"imap": 143, "imaps": 993, "smtp": 25, "smtps": 465, "smtp+starttls": 587}
-
-
-class Unreachable(Exception):
-    """The mail server did not answer, or not with sense. Worth trying again later."""
-
-
-class NotNow(Exception):
-    """The mail server is there, and does not take this one email at the moment."""
-
-
-class Refused(Exception):
-    """The mail server will not take this email, now or later."""
 
 
 class Arrived(NamedTuple):

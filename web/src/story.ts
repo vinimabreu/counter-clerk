@@ -1,4 +1,14 @@
-import type { Conversation, Line, Queue, Request, ShopCustomer, Step, Talk } from "./types";
+import type {
+  Channel,
+  Conversation,
+  Filed,
+  Line,
+  Queue,
+  Request,
+  ShopCustomer,
+  Step,
+  Talk,
+} from "./types";
 
 export interface Group {
   name: string;
@@ -127,12 +137,31 @@ export function openers(customer: number, recorded: string[] | null): string[] {
 
 /** What is in the customer's mailbox: what they wrote, and the answers that were sent. */
 export function arrived(lines: Line[]): Line[] {
-  return lines.filter((line) => line.email === "received" || line.email === "sent");
+  return lines.filter((line) => line.delivery === "received" || line.delivery === "sent");
 }
 
-/** What the desk should know about an email that did not simply arrive. */
+/** How a conversation came in, when it was not at the counter itself. */
+export const WAY: Record<Channel, string> = { chat: "", email: "by email", n8n: "by web form" };
+
+/** Which records the CRM has, which are on their way, and what it had against the others. */
+export function inHubSpot(records: Filed[]): string {
+  const name = (r: Filed) => (r.kind === "deal" ? `deal ${unbroken(r.reference ?? "")}` : "contact");
+  // Those that share a state and a reason are said in one breath.
+  const said = Object.values(Object.groupBy(records, (r) => `${r.state} ${r.problem}`))
+    .map((alike = []) => {
+      const { state, problem } = alike[0]!;
+      const names = alike.map(name).join(" and ");
+      if (state === "sent") return names;
+      const how = state === "refused" ? "not taken" : "on the way";
+      return `${names} ${how}${problem ? `: ${problem}` : ""}`;
+    })
+    .join("; ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/** What the desk should know about a message that did not simply arrive. */
 export function delivery(line: Line): string | null {
-  switch (line.email) {
+  switch (line.delivery) {
     case "waiting":
       return "Not sent yet";
     case "refused":

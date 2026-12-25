@@ -23,7 +23,8 @@ from conftest import DANA, Open
 from fakes import REFUND, Scripted, calls, says
 
 from counterclerk import letter, mailbox
-from counterclerk.mailbox import Mailbox, Refused, Unreachable
+from counterclerk.mailbox import Mailbox
+from counterclerk.rounds import Refused, Unreachable
 
 TODAY = datetime.now(UTC).date()
 

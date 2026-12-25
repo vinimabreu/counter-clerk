@@ -8,6 +8,7 @@ import {
   delivery,
   draft,
   grouped,
+  inHubSpot,
   money,
   openers,
   OPENERS,
@@ -16,7 +17,7 @@ import {
   waiting,
   words,
 } from "./story";
-import type { Conversation, Line, Queue, Request, State, Step, Talk } from "./types";
+import type { Conversation, Filed, Line, Queue, Request, State, Step, Talk } from "./types";
 
 beforeAll(() => vi.stubEnv("TZ", "America/New_York"));
 
@@ -171,15 +172,46 @@ test("with no live answers left, only questions with a recording are suggested",
   expect(openers(99, null)).toEqual([]);
 });
 
+describe("what is in HubSpot", () => {
+  const filed = (state: Filed["state"], kind: Filed["kind"], problem: string | null = null) => ({
+    kind,
+    reference: kind === "deal" ? "SL-7001" : null,
+    state,
+    problem,
+  });
+
+  test("is said in one line, with what is still missing", () => {
+    // The reference must not break in two, so its hyphen is not the plain one.
+    const deal = unbroken("SL-7001");
+    expect(inHubSpot([filed("sent", "contact"), filed("sent", "deal")])).toBe(
+      `Contact and deal ${deal}`,
+    );
+    expect(inHubSpot([filed("sent", "contact"), filed("waiting", "deal")])).toBe(
+      `Contact; deal ${deal} on the way`,
+    );
+    expect(inHubSpot([filed("waiting", "contact"), filed("waiting", "deal")])).toBe(
+      `Contact and deal ${deal} on the way`,
+    );
+    const refused = filed("refused", "contact", "Email is invalid");
+    expect(inHubSpot([refused, filed("waiting", "deal", "needs the contact")])).toBe(
+      `Contact not taken: Email is invalid; deal ${deal} on the way: needs the contact`,
+    );
+    const out = (kind: Filed["kind"]) => filed("waiting", kind, "HubSpot: 401, no such key");
+    expect(inHubSpot([out("contact"), out("deal")])).toBe(
+      `Contact and deal ${deal} on the way: HubSpot: 401, no such key`,
+    );
+  });
+});
+
 describe("the customer's mailbox", () => {
-  const line = (author: Line["author"], email: Line["email"]): Line => ({
+  const line = (author: Line["author"], delivery: Line["delivery"]): Line => ({
     seq: 1,
     author,
     name: "",
     body: "",
     sources: [],
     recorded: false,
-    email,
+    delivery,
     at: "2026-12-25T14:51:00Z",
   });
 
@@ -204,7 +236,13 @@ describe("the customer's mailbox", () => {
 
   test("a draft is ready for every customer", () => {
     for (const id of Object.keys(OPENERS).map(Number)) {
-      const { subject, text } = draft({ id, name: "Dana Whitlock", city: "", orders: [] });
+      const { subject, text } = draft({
+        id,
+        name: "Dana Whitlock",
+        email: "",
+        city: "",
+        orders: [],
+      });
       expect(subject.length).toBeGreaterThan(5);
       expect(text).toContain(OPENERS[id]?.[0]);
       expect(text.endsWith("Thanks,\nDana")).toBe(true);

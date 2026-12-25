@@ -14,10 +14,10 @@ from fakes import REFUND, Postbox, Scripted, Visitor, calls, says
 from psycopg import errors
 from pydantic import ValidationError
 
-from counterclerk import letter, mailroom
+from counterclerk import letter, mailroom, rounds
 from counterclerk.db import ShopClosed
-from counterclerk.mailbox import NotNow, Refused, Unreachable
 from counterclerk.mailroom import Mailroom, MailSettings
+from counterclerk.rounds import NotNow, Refused, Unreachable
 
 pytestmark = pytest.mark.anyio
 
@@ -113,7 +113,7 @@ async def test_an_email_is_answered_by_email(mailed: OpenMail) -> None:
             "Order PW-1042",
             "agent",
         )
-        assert [(m["author"], m["email"]) for m in talk["messages"]] == [
+        assert [(m["author"], m["delivery"]) for m in talk["messages"]] == [
             ("customer", "received"),
             ("agent", "sent"),
         ]
@@ -168,7 +168,7 @@ async def test_what_people_decide_and_write_goes_out_too(mailed: OpenMail) -> No
         )
         await shop.settle()
         talk = await shop.only()
-        assert talk["messages"][-1]["email"] == "waiting"
+        assert talk["messages"][-1]["delivery"] == "waiting"
         await shop.round()
         assert "was approved" in shop.post_box.sent[-1][0].get_content()
 
@@ -182,7 +182,9 @@ async def test_what_people_decide_and_write_goes_out_too(mailed: OpenMail) -> No
         question = letter.parse(shop.post_box.inbox[0].raw)["Message-ID"]
         assert last["In-Reply-To"] == question
         assert str(last["References"]).split()[0] == question
-        assert [m["email"] for m in (await shop.only())["messages"]] == ["received"] + ["sent"] * 3
+        assert [m["delivery"] for m in (await shop.only())["messages"]] == ["received"] + [
+            "sent"
+        ] * 3
         assert len(shop.post_box.sent) == 3
 
 
@@ -399,7 +401,7 @@ async def test_an_email_that_comes_back_gets_a_person(mailed: OpenMail) -> None:
         talk = await shop.only()
         assert talk["state"] == "needs_person"
         assert "came back" in talk["summary"]
-        assert [m["email"] for m in talk["messages"]] == ["received", "refused"]
+        assert [m["delivery"] for m in talk["messages"]] == ["received", "refused"]
         # Once a person has it, another report does not take it away.
         await shop.post(f"desk/conversations/{talk['id']}/take")
         await shop.post(f"desk/conversations/{talk['id']}/messages", name="Ruth", text="Again.")
@@ -408,7 +410,7 @@ async def test_an_email_that_comes_back_gets_a_person(mailed: OpenMail) -> None:
         shop.post_box.arrives(report.replace(str(answer["Message-ID"]), again).encode())
         await shop.round()
         talk = await shop.only()
-        assert (talk["state"], talk["messages"][-1]["email"]) == ("person", "refused")
+        assert (talk["state"], talk["messages"][-1]["delivery"]) == ("person", "refused")
 
 
 async def test_a_new_mailbox_is_read_from_now_on(mailed: OpenMail, database: Database) -> None:
@@ -456,13 +458,13 @@ async def test_a_dead_mail_server_loses_nothing(mailed: OpenMail) -> None:
         for _ in range(2):
             with pytest.raises(Unreachable):
                 await shop.room.deliver()
-        assert (await shop.only())["messages"][-1]["email"] == "waiting"
+        assert (await shop.only())["messages"][-1]["delivery"] == "waiting"
         assert await shop.post("mail", customer_id=DANA, text="Hello?") == 503
         shop.post_box.trouble = None
         await shop.room.deliver()
         await shop.room.deliver()
         assert len(shop.post_box.sent) == 1
-        assert (await shop.only())["messages"][-1]["email"] == "sent"
+        assert (await shop.only())["messages"][-1]["delivery"] == "sent"
 
 
 async def test_an_email_sent_again_is_the_same_email(mailed: OpenMail) -> None:
@@ -501,7 +503,7 @@ async def test_an_address_that_is_refused_gets_a_person(mailed: OpenMail) -> Non
         talk = await shop.only()
         assert talk["state"] == "needs_person"
         assert "would not take" in talk["summary"]
-        assert talk["messages"][-1]["email"] == "refused"
+        assert talk["messages"][-1]["delivery"] == "refused"
         shop.post_box.trouble = None
         await shop.post(f"desk/conversations/{talk['id']}/take")
         await shop.post(f"desk/conversations/{talk['id']}/messages", name="Ruth", text="Again.")
@@ -617,7 +619,7 @@ async def test_a_chat_line_does_not_get_into_an_email_conversation(mailed: OpenM
         chat = await shop.start(DANA)
         assert await shop.say(chat, "Hello") == 202
         await shop.round()
-        assert [m["email"] for m in (await shop.read(chat))["messages"]] == [None, None]
+        assert [m["delivery"] for m in (await shop.read(chat))["messages"]] == [None, None]
         assert (await shop.read(chat))["state"] == "agent"
         assert len(shop.post_box.sent) == 1
         assert await shop.post("mail", customer_id=DANA, text="x", answering=str(chat)) == 404
@@ -649,7 +651,7 @@ async def test_a_shop_without_a_mailbox_works_as_before(shop: Open) -> None:
 async def test_the_rounds_go_on_after_trouble(
     mailed: OpenMail, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(mailroom, "AFTER_TROUBLE_SECONDS", 0.01)
+    monkeypatch.setattr(rounds, "AFTER_TROUBLE_SECONDS", 0.01)
     async with mailed(Scripted(says("Here.")), PLAIN | {"every_seconds": 0.01}) as shop:
         shop.post_box.trouble = Unreachable("nobody there")
         running = asyncio.create_task(shop.room.run())

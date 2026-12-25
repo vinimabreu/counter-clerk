@@ -15,7 +15,15 @@ export interface Conversation {
   messages: Line[];
   steps: Step[];
   requests: Request[];
+  crm: Filed[];
   cost_usd: number;
+}
+
+export interface Filed {
+  kind: "contact" | "deal";
+  reference: string | null;
+  state: "waiting" | "sent" | "refused";
+  problem: string | null;
 }
 
 export interface Line {
@@ -25,7 +33,7 @@ export interface Line {
   body: string;
   sources: Source[];
   recorded: boolean;
-  email: "received" | "unproven" | "waiting" | "sent" | "refused" | null;
+  delivery: "received" | "unproven" | "waiting" | "sent" | "refused" | null;
   at: string;
 }
 
@@ -70,6 +78,7 @@ export interface Request {
 export interface ShopCustomer {
   id: number;
   name: string;
+  email: string;
   city: string;
   orders: ShopOrder[];
 }
