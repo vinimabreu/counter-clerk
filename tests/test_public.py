@@ -9,13 +9,13 @@ from uuid import UUID
 
 import httpx2
 import pytest
-from conftest import DANA, GRACE, PRIYA, TOM, Database, Open
+from conftest import DANA, ELENA, GRACE, MARCUS, PRIYA, TOM, Database, Open
 from fakes import Scripted, Visitor, says
 
 from counterclerk import api, recorded, worker
 from counterclerk.embed import Embedder
 from counterclerk.model import NoAnswer, Refused
-from counterclerk.recorded import Recordings
+from counterclerk.recorded import FILE, REFERENCE, Recordings
 
 pytestmark = pytest.mark.anyio
 
@@ -23,8 +23,10 @@ BROKE = {"day_usd": 0}
 CUSTOMERS = {
     "Dana Whitlock": DANA,
     "Priya Raman": PRIYA,
+    "Marcus Oyelaran": MARCUS,
+    "Elena Sorvino": ELENA,
     "Tom Ashby": TOM,
-    "Grace Lindqvist": GRACE,
+    "Grace": GRACE,
 }
 CONVERSATIONS: list[list[dict[str, Any]]] = json.loads(
     Path(recorded.__file__).with_name("recordings.json").read_text()
@@ -51,7 +53,9 @@ async def test_every_recording_still_plays_to_its_end(
         await visitor.say(talk, text(recording[0]))
         seen = await visitor.read(talk)
     last = seen["messages"][-1]
-    assert (last["author"], last["recorded"], last["body"]) == ("agent", True, text(recording[-1]))
+    assert (last["author"], last["recorded"]) == ("agent", True)
+    # This shop is new, so its first request is RF-5001 whatever the number was that day.
+    assert last["body"] == REFERENCE.sub("RF-5001", text(recording[-1]))
     asked = [
         b["name"] for t in recording for b in t["content"] if isinstance(b, dict) and "id" in b
     ]
@@ -139,6 +143,10 @@ def test_the_shipped_questions_are_the_first_thing_each_customer_said() -> None:
     questions = Recordings.load().questions
     assert questions == [text(r[0]) for r in CONVERSATIONS]
     assert len(set(questions)) == len(questions)
+    # Each of the six has at least one to click on when nothing can be asked live.
+    assert {who(r) for r in CONVERSATIONS} == set(CUSTOMERS.values())
+    # Signed for the conversation it was written in, so it cannot go into another one.
+    assert "thinking" not in FILE.read_text()
     # The panel suggests a question by its exact words, so each has to be one of its suggestions.
     story = (Path(__file__).parents[1] / "web" / "src" / "story.ts").read_text()
     assert [q for q in questions if f'"{q}"' not in story] == []

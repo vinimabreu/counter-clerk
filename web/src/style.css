@@ -20,6 +20,8 @@
 * {
   box-sizing: border-box;
   min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(22 23 26 / 0.28) transparent;
 }
 
 body {
