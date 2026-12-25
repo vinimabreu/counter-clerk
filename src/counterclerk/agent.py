@@ -109,8 +109,11 @@ class Agent:
                 message = await self._ask(who, turn, offered, history)
                 content = [block.to_dict() for block in message.content]
                 if message.stop_reason == "end_turn":
-                    await self._send(who, turn, content)
-                    return
+                    news = await self._send(who, turn, content)
+                    if news is None:
+                        return
+                    history.append(news)
+                    continue
                 if message.stop_reason != "tool_use":
                     raise GiveUp(f"The model stopped early ({message.stop_reason}).")
                 history.append(await self._remember(who, turn, "assistant", content))
@@ -306,16 +309,32 @@ class Agent:
             await self._append(conn, who, role, content)
         return {"role": role, "content": content}
 
-    async def _send(self, who: Identity, turn: UUID, content: list[dict[str, Any]]) -> None:
-        """The last look at who has the conversation happens here, with the row locked."""
+    async def _send(
+        self, who: Identity, turn: UUID, content: list[dict[str, Any]]
+    ) -> dict[str, Any] | None:
+        """The last look at who has the conversation happens here, with the row locked.
+
+        If the shop told the customer something while this was being written, it is out of date.
+        It is dropped, and what the shop said comes back to be answered with.
+        """
         text = "\n".join(b["text"] for b in content if b["type"] == "text").strip()
         if not text:
             raise GiveUp("The model answered with nothing to send.")
         async with in_shop(self._pool, who.workspace) as (conn, _):
             await self._hold(conn, who, turn)
+            cursor = await conn.execute(
+                "update shop.messages set seen = true"
+                " where conversation_id = %s and author = 'shop' and not seen returning seq, body",
+                (who.conversation,),
+            )
+            if told := sorted((m["seq"], m["body"]) for m in await cursor.fetchall()):
+                news = prompt.news([body for _, body in told])
+                await self._append(conn, who, "system", news)
+                return {"role": "system", "content": news}
             await self._append(conn, who, "assistant", content)
             await transcript.add(conn, who.conversation, "agent", "Counter assistant", text)
             await self._release(conn, who)
+            return None
 
     async def _release(self, conn: Conn, who: Identity) -> None:
         await conn.execute(

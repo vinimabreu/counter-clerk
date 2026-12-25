@@ -1,0 +1,126 @@
+import type { Conversation, Queue, Request, Step, Talk } from "./types";
+
+export interface Group {
+  name: string;
+  /** Only these are yellow: they stand still until somebody acts. */
+  waits: boolean;
+  talks: { talk: Talk; request?: Request }[];
+}
+
+const STANDING = {
+  agent: "With the assistant",
+  needs_person: "Need a person",
+  person: "With you",
+  closed: "Closed",
+};
+
+/** The queue in the order of who is waiting for whom. */
+export function grouped(desk: Queue): Group[] {
+  const groups: Group[] = [
+    { name: "To decide", waits: true, talks: [] },
+    { name: STANDING.needs_person, waits: true, talks: [] },
+    { name: STANDING.person, waits: false, talks: [] },
+    { name: STANDING.agent, waits: false, talks: [] },
+    { name: STANDING.closed, waits: false, talks: [] },
+  ];
+  for (const talk of desk.conversations) {
+    const request = desk.requests.find((r) => r.conversation === talk.conversation);
+    const name = request ? "To decide" : STANDING[talk.state];
+    groups.find((g) => g.name === name)?.talks.push({ talk, request });
+  }
+  return groups.filter((g) => g.talks.length);
+}
+
+export function waiting(desk: Queue): number {
+  return grouped(desk).reduce((sum, g) => sum + (g.waits ? g.talks.length : 0), 0);
+}
+
+export function title(talk: Conversation, pending?: Request): string {
+  if (pending) return `${pending.kind === "refund" ? "Refund" : "Exchange"} of ${pending.amount}`;
+  const first = talk.customer.name.split(" ")[0];
+  if (talk.state === "needs_person") return `${first} needs a person`;
+  if (talk.state === "person") return `You are with ${first}`;
+  return talk.customer.name;
+}
+
+/** Where a request stands, and who decided it. */
+export function decided(r: Request): string {
+  switch (r.status) {
+    case "pending":
+      return "Waiting for you";
+    case "rejected":
+      return `Turned down by ${r.decided_by}`;
+    case "approved":
+      return `Approved by ${r.decided_by}, being carried out`;
+    case "executed":
+      return `Approved by ${r.decided_by}, ${r.kind === "refund" ? "paid" : "on its way"}`;
+    case "failed":
+      return `Approved by ${r.decided_by}, but it did not go through`;
+  }
+}
+
+/** One step in the words of somebody who works there. */
+export function words({ tool, arguments: a, code, message }: Step): string {
+  const order = `order ${a.order_number}`;
+  switch (tool) {
+    case "find_order":
+      return code === "found" ? `Opened ${order}` : `Looked for ${order}: not one of theirs`;
+    case "check_stock":
+      return `Checked the shelf for "${a.query ?? "everything"}"`;
+    case "list_service_slots":
+      return code === "found" ? "Checked the bench's free times" : (message ?? "Checked the bench");
+    case "book_service":
+      return code === "booked" ? (message ?? "Booked the bench") : `Tried to book: ${message}`;
+    case "request_refund":
+    case "request_exchange": {
+      const kind = tool === "request_refund" ? "a refund" : "an exchange";
+      return code === "waiting_for_approval"
+        ? `Asked the shop for ${kind} on ${order}`
+        : `Tried ${kind} on ${order}: ${message}`;
+    }
+    case "open_sale":
+      return "Left a note for the sales team";
+    case "hand_to_person":
+      return "Handed the conversation to a person";
+    default:
+      return message ?? tool;
+  }
+}
+
+/** Keeps a reference such as RF-5001 on one line. */
+export function unbroken(text: string): string {
+  return text.replace(/\b(RF|WS)-(?=\d)/g, "$1\u2011");
+}
+
+export function clock(at: string): string {
+  return new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+/** Shop dates have no time zone, so none may move them to the day before. */
+export function day(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
+
+/** Model calls cost fractions of a cent, which two decimals would call nothing. */
+export function money(usd: number): string {
+  return `$${usd.toFixed(usd > 0 && usd < 0.1 ? 4 : 2)}`;
+}
+
+/** Something each customer has a reason to ask, for a visitor who has just walked in. */
+export const OPENERS: Record<number, string[]> = {
+  1: ["The walking foot from order 1042 doesn't fit my machine. Can I get a refund?", "Where is order 1043?"],
+  2: ["I'd like to send back the machine from order 1039.", "Can you tell me where order 1042 is?"],
+  3: ["Can I still return the pedal from order 1017?", "The hem foot set from 1018 is the wrong size."],
+  4: ["Can I swap the buttonhole foot from order 1035 for the four step one?"],
+  5: ["My Quillon Q7 keeps skipping stitches. When could the bench take a look?", "I'd like to return the belts from order 1040."],
+  6: ["I want a machine for quilting and have about $2,000.", "Where is order 1044?"],
+};

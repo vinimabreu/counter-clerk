@@ -182,6 +182,34 @@ async def test_a_person_taking_over_silences_an_answer_already_on_its_way(
     assert ledger(database) == ["settled"]
 
 
+async def test_an_answer_written_before_the_decision_is_not_sent_after_it(
+    shop: Open, database: Database
+) -> None:
+    async def meanwhile() -> Message:
+        assert await visitor.post("desk/requests/5001", decision="approve", by="Rosa") == 200
+        while requests(database, talk) != ["executed"]:  # noqa: ASYNC110 (it is in the database)
+            await asyncio.sleep(0.01)
+        assert await visitor.post(f"conversations/{talk}/messages", text="Thanks!") == 202
+        return says("It is still in the queue.")
+
+    model = Scripted(calls(REFUND), meanwhile, says("It was approved."), says("Any time."))
+    async with shop(model) as visitor, asyncio.timeout(20):
+        talk = await visitor.start(DANA)
+        await visitor.say(talk, "Refund the walking foot, please")
+        lines = await visitor.lines(talk)
+    assert [author for author, _ in lines] == ["customer", "shop", "customer", "agent", "agent"]
+    said = [body for author, body in lines if author == "agent"]
+    assert said == ["It was approved.", "Any time."]
+    # The news comes after the tool's answer, and what was never sent is not in the history either.
+    roles = [m["role"] for m in model.messages(2)]
+    assert roles == ["user", "system", "assistant", "user", "system"]
+    assert "was approved: $84.00" in model.messages(2)[-1]["content"]
+    assert "still in the queue" not in "".join(model.sent)
+    # The customer's own words are not news from the shop: they open the next turn.
+    assert [m["role"] for m in model.messages()][-2:] == ["assistant", "user"]
+    assert ledger(database) == ["settled"] * 4
+
+
 async def test_a_tool_the_model_asked_for_does_not_run_after_a_takeover(
     shop: Open, database: Database
 ) -> None:
@@ -600,6 +628,42 @@ async def test_the_desk_lists_every_conversation_with_its_last_line(shop: Open) 
     assert not any(t["working"] for t in desk["conversations"])
 
 
+async def test_the_numbers_count_only_what_happened_in_this_shop(
+    shop: Open, database: Database
+) -> None:
+    model = Scripted(
+        says("Hello."),
+        calls(("hand_to_person", {"summary": "Wants to talk."})),
+        calls(REFUND),
+        says("I asked for it."),
+    )
+    async with shop(model) as visitor, asyncio.timeout(20):
+        nothing = {"conversations": 0, "assistant_alone": 0, "refunded": "$0.00", "model_usd": 0}
+        await visitor.start(ELENA)
+        assert (await visitor.desk())["numbers"] == nothing
+        await visitor.say(await visitor.start(ELENA), "Hi")
+        await visitor.say(await visitor.start(PRIYA), "A person, please")
+        dana = await visitor.start(DANA)
+        await visitor.say(dana, "Refund the walking foot, please")
+        before = (await visitor.desk())["numbers"]
+        assert await visitor.post("desk/requests/5001", decision="approve", by="Rosa") == 200
+        await visitor.settle()
+        after = (await visitor.desk())["numbers"]
+        stranger = Visitor(visitor.app)
+        await stranger.enter()
+        theirs = (await stranger.desk())["numbers"]
+    spent = database.as_admin("select sum(spent_micros)::int from spend.calls")[0][0]
+    assert isinstance(spent, int) and spent > 0
+    assert before == {
+        "conversations": 3,
+        "assistant_alone": 1,
+        "refunded": "$0.00",
+        "model_usd": spent / 1_000_000,
+    }
+    assert after == before | {"refunded": "$84.00"}
+    assert theirs == nothing
+
+
 async def test_the_visit_cookie_is_the_only_way_in(shop: Open) -> None:
     async with shop(Scripted()) as visitor:
         nobody = Visitor(visitor.app)
@@ -637,13 +701,20 @@ async def test_an_expired_visit_says_so(shop: Open, database: Database) -> None:
             " from shop.conversations c where c.id = %s and w.id = c.workspace_id",
             talk,
         )
-        assert (await visitor.http.get("/api/shop")).status_code == 410
         assert await visitor.say(talk, "hi") == 410
+        gone = await visitor.http.get("/api/shop")
+        await visitor.enter()
+        again = await visitor.http.get("/api/shop")
+        missing = await visitor.http.get(f"/api/conversations/{uuid4()}")
+        nobody = await Visitor(visitor.app).http.get("/api/shop")
+    answers = [gone, again, missing, nobody]
+    assert [a.status_code for a in answers] == [410, 200, 404, 401]
+    # A browser may keep a 410 for good, and would never see the shop that replaced it.
+    assert {a.headers["cache-control"] for a in answers} == {"no-store"}
 
 
 async def test_the_shop_lists_who_a_visitor_can_be(shop: Open) -> None:
     async with shop(Scripted()) as visitor:
-        assert "Pennywhistle Sewing" in (await visitor.http.get("/")).text
         people = (await visitor.http.get("/api/shop")).json()
         assert [p["name"] for p in people][:2] == ["Dana Whitlock", "Priya Raman"]
         assert people[0]["orders"][0] == {

@@ -51,8 +51,22 @@ class Talk(BaseModel):
     at: datetime
 
 
+class Numbers(BaseModel):
+    """What happened in this shop so far. Every one is counted from a stored fact."""
+
+    conversations: int
+    """Those where somebody has said something."""
+    assistant_alone: int
+    """Answered, with nobody from the shop involved and nothing asked of them."""
+    refunded: str
+    """Refunds a person approved and that were paid."""
+    model_usd: float
+    """What the model calls cost. A call that never reported back counts in full."""
+
+
 class Queue(BaseModel):
     today: date
+    numbers: Numbers
     requests: list[Request]
     conversations: list[Talk]
 
@@ -112,7 +126,8 @@ class Desk:
                 """
             )
             conversations = [Talk(**r) for r in await cursor.fetchall()]
-        return Queue(today=today, requests=requests, conversations=conversations)
+            numbers = await _numbers(conn)
+        return Queue(today=today, numbers=numbers, requests=requests, conversations=conversations)
 
     async def requests_in(self, conn: Conn, conversation: UUID) -> list[Request]:
         return await _requests(conn, "a.conversation_id = %s", conversation)
@@ -248,6 +263,36 @@ class Desk:
             f"Your {row['kind']} {reference} was approved, but {problem}. "
             "A person at the shop is looking at it.",
         )
+
+
+async def _numbers(conn: Conn) -> Numbers:
+    # Nothing puts a conversation back to 'agent', so that state means no person ever had it.
+    cursor = await conn.execute(
+        """
+        select count(*) as conversations,
+          count(*) filter (where c.state = 'agent' and c.turn_id is null and last.author = 'agent'
+            and not exists (select from shop.actions a
+              where a.workspace_id = c.workspace_id and a.conversation_id = c.id))
+            as assistant_alone,
+          (select coalesce(sum(amount_cents), 0) from shop.actions
+            where kind = 'refund' and status = 'executed')::int as refunded,
+          coalesce(sum(spend.of_conversation(c.id)), 0)::bigint as micros
+        from shop.conversations c
+        join lateral (
+          select author from shop.messages
+          where workspace_id = c.workspace_id and conversation_id = c.id
+          order by seq desc limit 1) last on true
+        """
+    )
+    row = await cursor.fetchone()
+    if row is None:
+        raise LookupError("an aggregate always has a row")
+    return Numbers(
+        conversations=row["conversations"],
+        assistant_alone=row["assistant_alone"],
+        refunded=dollars(row["refunded"]),
+        model_usd=row["micros"] / 1_000_000,
+    )
 
 
 async def _requests(conn: Conn, where: LiteralString, *args: object) -> list[Request]:

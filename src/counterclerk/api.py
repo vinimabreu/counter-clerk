@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 import jwt
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Response
 from fastapi import Request as HttpRequest
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, StringConstraints
 
 from counterclerk import transcript
@@ -31,6 +31,7 @@ from counterclerk.desk import (
 )
 from counterclerk.identity import Identity, check_secret
 from counterclerk.model import Claude, Model
+from counterclerk.panel import ApiIsNotKept, Panel
 from counterclerk.rules import dollars
 from counterclerk.spend import Meter
 from counterclerk.worker import Worker
@@ -38,7 +39,7 @@ from counterclerk.worker import Worker
 VISIT = timedelta(hours=24)
 MESSAGES_PER_VISIT = 30
 AUDIENCE = "counter-clerk-visit"
-PAGE = pathlib.Path(__file__).with_name("plain.html")
+PANEL = pathlib.Path(__file__).parents[2] / "web" / "dist"
 
 Text = Annotated[
     str,
@@ -127,7 +128,12 @@ class Conversation(BaseModel):
 
 
 def create_app(
-    settings: Settings, *, model: Model, payments: Payments | None = None, sweep: bool = True
+    settings: Settings,
+    *,
+    model: Model,
+    payments: Payments | None = None,
+    panel: pathlib.Path = PANEL,
+    sweep: bool = True,
 ) -> FastAPI:
     check_secret(settings.session_secret)
     pool = make_pool(settings.database_url)
@@ -153,6 +159,7 @@ def create_app(
 
     app = FastAPI(title="counter-clerk", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.worker = worker
+    app.add_middleware(ApiIsNotKept)
 
     def visiting(visit: Annotated[str | None, Cookie()] = None) -> UUID:
         try:
@@ -181,10 +188,6 @@ def create_app(
     @app.exception_handler(NotYours)
     async def not_yours(_: HttpRequest, __: NotYours) -> Response:
         return JSONResponse({"detail": "That conversation is not open for this."}, 409)
-
-    @app.get("/")
-    async def page() -> FileResponse:
-        return FileResponse(PAGE)
 
     @app.get("/health")
     async def health() -> dict[str, bool]:
@@ -318,6 +321,15 @@ def create_app(
         await desk.close(visit, conversation)
         return {"ok": True}
 
+    # Last, so that it only gets what nothing above answers.
+    if (panel / "index.html").is_file():
+        app.mount("/", Panel(directory=panel, html=True))
+    else:
+
+        @app.get("/", include_in_schema=False)
+        async def not_built() -> Response:
+            return PlainTextResponse("The panel is not built: npm run build, in web/.\n", 503)
+
     return app
 
 
@@ -386,4 +398,8 @@ def from_env() -> FastAPI:
         month_usd=float(env["SPEND_CAP_MONTH_USD"]),
         secure_cookie=env.get("INSECURE_COOKIE") != "1",
     )
-    return create_app(settings, model=Claude(env["ANTHROPIC_API_KEY"]))
+    return create_app(
+        settings,
+        model=Claude(env["ANTHROPIC_API_KEY"]),
+        panel=pathlib.Path(env.get("COUNTER_PANEL_DIR", PANEL)),
+    )
