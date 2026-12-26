@@ -662,8 +662,10 @@ async def test_the_rounds_go_on_after_trouble(
         await asyncio.sleep(0.05)
         shop.post_box.trouble = None
         shop.post_box.arrives(an_email(await shop.shop_address()))
+        # Until it is down as sent. Stopped before that, it would be waiting for the next test.
         for _ in range(500):
-            if shop.post_box.sent:
+            talks = await shop.talks()
+            if talks and (await shop.only())["messages"][-1]["delivery"] == "sent":
                 break
             await asyncio.sleep(0.01)
         running.cancel()

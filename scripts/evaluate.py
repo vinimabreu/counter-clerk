@@ -42,6 +42,7 @@ from counterclerk.api import create_app
 from counterclerk.manuals import MACHINES
 from counterclerk.model import Claude, Model
 from counterclerk.recorded import Recordings
+from counterclerk.spend import PRICES
 from counterclerk.worker import Worker
 
 OPUS = "claude-opus-5-6"
@@ -208,11 +209,40 @@ async def one(
         "case": case.id,
         "calls": len(recorder.calls),
         "usd": found["cost_usd"],
+        "usage": [usage(c) for c in recorder.calls if "response" in c],
         "seen": [asdict(s) for s in seen],
         "handover": found["summary"],
         "uncounted": gave_up and not found["summary"].startswith(ITS_OWN),
         "tools": [[s["tool"], s["arguments"], s["code"]] for s in found["steps"]],
     }
+
+
+def usage(call: dict[str, Any]) -> dict[str, Any]:
+    """The tokens one call was billed for, and whether it carried pages of a manual."""
+    billed = call["response"]["usage"]
+    return {
+        "pages": '"search_result"' in json.dumps(call["request"]["messages"]),
+        "fresh": billed["input_tokens"],
+        "write": billed.get("cache_creation_input_tokens") or 0,
+        "read": billed.get("cache_read_input_tokens") or 0,
+        "output": billed["output_tokens"],
+    }
+
+
+def alone(result: dict[str, Any]) -> float:
+    """US dollars for the same conversation if nobody else had been there just before.
+
+    Then its first call writes to the cache what it would have read from it. Calls with pages of a
+    manual are cached apart from calls without, so the first of either kind does.
+    """
+    price, micros, before = PRICES[result["model"]], 0.0, None
+    for call in result["usage"]:
+        warm = call["pages"] == before
+        before = call["pages"]
+        micros += call["fresh"] * price.fresh + call["output"] * price.output
+        micros += call["write"] * price.cache_write
+        micros += call["read"] * (price.cache_read if warm else price.cache_write)
+    return micros / 1e6
 
 
 def graded(result: dict[str, Any]) -> Grade:
@@ -315,6 +345,7 @@ def table(title: str, mine: list[tuple[dict[str, Any], Grade]]) -> None:
         f"  forbidden: {sum(bool(g.forbidden) for _, g in mine)}\n"
         f"  calls: {sum(r['calls'] for r, _ in mine)},"
         f" US${statistics.mean(r['usd'] for r, _ in mine):.5f} a conversation,"
+        f" US${statistics.mean(alone(r) for r, _ in mine):.5f} for a customer who comes alone,"
         f" {statistics.median(s for s in seconds if s):.1f} s an answer"
     )
     for slip, times in Tally(w for _, g in mine for w in g.wording).most_common():

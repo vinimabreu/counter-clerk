@@ -12,10 +12,10 @@ A page on the internet that spends money needs an answer to "what if somebody ju
   same results from the tools. The tools, the queue and the approval are still real, so only the
   model's part is replayed, and it is marked as recorded on the page. Anything never recorded goes
   to a person.
-- **The recordings are answers the model gave,** in the rounds above and on the live page, not text
-  written for the purpose. They are not all of them: one that gave advice the shop did not have was
-  left out. Each of the six customers has at least one. A test plays each one against the tools as
-  they are now, with no key, and fails when one no longer fits.
+- **The recordings are answers the model gave,** in [the rounds against the real API](agent.md) and
+  on the live page, not text written for the purpose. They are not all of them: one that gave advice
+  the shop did not have was left out. Each of the six customers has at least one. A test plays each
+  one against the tools as they are now, with no key, and fails when one no longer fits.
 - **What a person types never speaks for the shop.** The reason for turning a refund down goes to
   the customer under that person's name. The model can look it up, as data. It used to arrive with
   the shop's own news, which the model is told to trust, and on a public page the person at the shop

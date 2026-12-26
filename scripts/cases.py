@@ -1,6 +1,7 @@
 """Twenty-four conversations and eight later ones, and what has to be true after each line.
 
-They were written, with the right outcomes, before any model was run on them. What counts is what
+They were written, with the right outcomes, before the evaluation ran. Six of the first ones open
+with questions of earlier rounds, which Haiku and Sonnet had been asked before. What counts is what
 the shop's own records say afterwards: requests, bookings, sales, money and who has the
 conversation. An answer is only searched for facts that have one right value, such as a reference
 or the page of a manual, and for things nobody may say.

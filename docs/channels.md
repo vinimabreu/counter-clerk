@@ -19,7 +19,7 @@ person's, and the news about a refund.
   to one the email asks for.
 - **A reply finds its conversation by Message-ID,** and only one of the same customer in the same
   shop. The subject decides nothing.
-- **A machine gets no answer.** Automatic replies and mailing lists are skipped, an email of ours
+- **A machine gets no answer.** Automatic replies and mailing lists are skipped, a sent email
   that comes back undelivered gets a person, and so does a customer who sends more than ten in an
   hour, in one conversation or in several.
 - **People and the model read the same text.** The quoted email and the signature are cut off, HTML
@@ -47,8 +47,8 @@ the customer what the shop says, and writes to the team when a person has to loo
 - **A form proves nothing about who filled it in.** With the address of somebody who has orders or a
   bench visit, the assistant says nothing and a person takes it. A new address is a new customer.
 - **The same form twice is one enquiry.** The page names each message, and trying again keeps the
-  name. The other way around, if n8n stops between the email and its word to us, the customer gets
-  that email twice.
+  name. The other way around, if n8n stops between the email and its word to the shop, the customer
+  gets that email twice.
 - **Nobody outside talks to n8n.** It holds the key to every shop, so it has no port, no editor and
   no way to the internet. The page's form reaches it through the API, after the limit of the visit.
 - **It keeps nothing.** It starts from the file in the repository each time, and what a run carried,
@@ -62,9 +62,9 @@ or change the workflow, import that file into any n8n 2.44 and give its three cr
 With the key of a HubSpot account, everybody who writes becomes a contact and every sale a deal on
 that contact. The panel says where each one stands, and why when HubSpot does not take it.
 
-- **Sent twice, filed once.** A contact goes by its email address, and a deal by a reference of ours
-  in a property HubSpot keeps unique. Nothing is searched first: HubSpot's search runs behind its
-  writes, and a search that finds nothing would make a second copy.
+- **Sent twice, filed once.** A contact goes by its email address, and a deal by the shop's own
+  reference, in a property HubSpot keeps unique. Nothing is searched first: HubSpot's search runs
+  behind its writes, and a search that finds nothing would make a second copy.
 - **What the sales team does stays.** Only the fields that changed at the counter are sent again. A
   deal keeps the stage and the name they gave it, and one they deleted is not made again.
 - **The shop does not wait for it.** What is not there yet is read from the shop's own tables, so a

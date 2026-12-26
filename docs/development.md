@@ -2,7 +2,8 @@
 
 ## Without Docker
 
-Python 3.14, Node 26 and a Postgres 17 you can throw away:
+Make `.env` first, as [the README](../README.md#run-it) shows. Then Python 3.14, Node 26 and a
+Postgres 17 you can throw away:
 
 ```sh
 docker run -d --name counter-clerk-db -e POSTGRES_PASSWORD=local-only \

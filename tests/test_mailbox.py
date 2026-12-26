@@ -19,7 +19,7 @@ from email.message import EmailMessage
 from uuid import uuid4
 
 import pytest
-from conftest import DANA, Open
+from conftest import DANA, Database, Open
 from fakes import REFUND, Scripted, calls, says
 
 from counterclerk import letter, mailbox
@@ -136,9 +136,12 @@ def test_nobody_there(address: str) -> None:
 
 @pytest.mark.anyio
 async def test_a_refund_from_the_first_email_to_the_last(
-    shop: Open, server: tuple[str, str], address: str
+    database: Database, shop: Open, server: tuple[str, str], address: str
 ) -> None:
     """The whole way: Dana's email goes in over SMTP, and the answers are in Dana's mailbox."""
+    # The mailroom serves every shop there is, so what other tests left must not be waiting.
+    database.as_admin("delete from shop.conversations")
+    database.as_admin("truncate mail.mailboxes")
     imap, smtp = server
     dana = Mailbox("dana@whitlock.example.com", "dana@whitlock.example.com", imap, smtp)
     hello = an_email("dana@whitlock.example.com", "The first one makes the mailbox")

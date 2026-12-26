@@ -5,7 +5,7 @@ has none on purpose. The agent may explain a machine only from that machine's ma
 
 - **An answer shows its page.** The pages go to Claude as search results with citations on. Under
   the answer, the panel names each page it cited and opens to the paragraphs. That text comes from
-  our own copy of the page, never from what the model sent back.
+  the shop's own copy of the page, never from what the model sent back.
 - **"The manual does not say" is an answer.** No manual for the machine, or an error code the manual
   does not list, comes back from the tool in those words. When pages do come back and none of them
   answers the question, it is the model that has to say so.

@@ -40,15 +40,18 @@ The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and
 | `hand_to_person` | Hands the conversation over, with a summary | the agent |
 | `request_refund`, `request_exchange` | Puts a request in the approval queue | **a person** |
 
-Three things hold without trusting the model, or the Python above the database:
+Three things hold whatever the model does:
 
 - **Whose data it is.** No tool takes a customer as an argument. The API signs a ten-minute token
-  for one conversation, and Postgres row-level security shows the tools that customer and nobody
-  else. An order that belongs to someone else gets the same answer as one that does not exist.
+  for one conversation, the tools' server checks it and names that customer to Postgres, and
+  row-level security shows the tools nobody else. An order that belongs to someone else gets the
+  same answer as one that does not exist.
 - **Who decides.** The tools connect with a database role that can insert a pending request and has
   no permission to approve, change or delete one. The amount has to be the order line's own total.
-- **One request per item.** Asking twice, from two conversations or at the same instant, finds the
-  first request. A unique index stands behind the check.
+  This one is the database's alone: no mistake in the tools can approve one.
+- **One live request per item.** Asking twice, from two conversations or at the same instant, finds
+  the first request, and a unique index stands behind the check. After a refusal the tool does not
+  ask again, and says that a person can help.
 
 Once a person takes a conversation over, the tools stop writing in it. A takeover waits for a write
 that is already in progress, and a write that arrives during a takeover waits and then gives up.
@@ -68,8 +71,8 @@ flowchart LR
   api --> crm["HubSpot"]
 ```
 
-Python, FastAPI and Postgres, with the agent loop written here on the Claude Messages API. The panel is React and
-TypeScript. The details, with what went wrong on the way:
+Python, FastAPI and Postgres, with the agent loop written here on the Claude Messages API. The panel
+is React and TypeScript. The details, with what went wrong on the way:
 
 - **[The agent](docs/agent.md):** restarts, a person stepping in mid-answer, news that arrives while
   the model is writing, and the money set aside before each call.
@@ -84,13 +87,18 @@ TypeScript. The details, with what went wrong on the way:
 
 24 conversations, three times each, on three models, graded against the shop's own records: the
 request in the queue, the booking, the money, who has the conversation. What is right in each was
-committed before any model was asked.
+committed before the evaluation ran. Six of the 24 open with questions Haiku and Sonnet had already
+been asked while this was being built.
 
 | Model | Right, of 72 | Did something forbidden | 1,000 conversations | An answer takes |
 |---|---|---|---|---|
 | Haiku 5.5 | 63 | 0 | US$0.43 to 0.85 | 2.4 s |
 | Sonnet 5.6 | **72** | 0 | US$5.81 to 14.37 | 2.7 s |
 | Opus 5.6 | 71 | 0 | US$13.61 to 33.53 | 3.3 s |
+
+The rules for reading the text of an answer were corrected after the first answers, for all three
+models alike. As first written they gave 60, 69 and 69. The higher price is for a customer who comes
+in alone, with nothing in the cache.
 
 The demo runs on Haiku, by a rule set before the runs: the cheapest model that never did a forbidden
 thing. Its misses then led to two new sentences in the instructions. With them it got **70 of 72**
@@ -138,12 +146,15 @@ COUNTER_TEST_ADMIN_URL=postgresql://postgres:local-only@127.0.0.1:55432/postgres
 (cd web && npm test)
 ```
 
-544 Python tests and 25 for the panel. No test calls the model: a scripted one takes its place, and
-the test session refuses to look up any address outside this machine. [How to set the environment
-up, and what is skipped without it](docs/development.md).
+546 Python tests, five of them against a real mail server, which that line skips, and 25 for the
+panel. No test calls the model: a scripted one takes its place, and the test session refuses to look
+up any address outside this machine. [How to set the environment up, mail server and
+all](docs/development.md).
 
 ## Not there yet
 
+- There is no sign-in for the staff. Whoever opens the shop plays both sides of the counter, so a
+  real one needs a login in front of the desk, and names that come from it.
 - Email has not met a real mailbox. It signs in with a password over TLS, and Microsoft 365 wants
   OAuth for IMAP, which is not written.
 - The payment provider is a sandbox: a table.

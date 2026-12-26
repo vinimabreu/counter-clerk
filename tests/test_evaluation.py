@@ -32,9 +32,9 @@ from cases import (
     wording,
 )
 from conftest import PASSWORDS, Database, Open, set_up
-from evaluate import evaluate, graded, kept, play
+from evaluate import OPUS, evaluate, graded, kept, play
 from fakes import REFUND, Scripted, Step, calls, cites, message, says
-from live_round import HAIKU, Invalid, Round
+from live_round import HAIKU, RUNS, SONNET, Invalid, Round
 
 from counterclerk import agent, prompt
 from counterclerk.model import NoAnswer, Refused
@@ -571,6 +571,27 @@ async def test_a_whole_run_and_what_it_leaves_out(
     assert "right: 24 of 24 conversations, 24 of 24 every time" in table
     assert "right: 8 of 8 conversations, 8 of 8 every time" in table
     assert f"not counted: {len(left_out)} (The model did not answer in time.)" in table
+
+
+def test_a_customer_who_comes_alone_pays_for_the_cache() -> None:
+    first = {"pages": False, "fresh": 100, "write": 0, "read": 1000, "output": 10}
+    manual = {"pages": True, "fresh": 0, "write": 500, "read": 2000, "output": 0}
+    # Haiku, in micro-dollars: 0.10 fresh, 0.125 written, 0.01 read, 0.50 output.
+    talk = {"model": HAIKU, "usage": [first, first, manual, manual]}
+    once, again = 10 + 125 + 5, 10 + 10 + 5
+    opens, rereads = 62.5 + 250, 62.5 + 20
+    assert evaluation.alone(talk) * 1e6 == pytest.approx(once + again + opens + rereads)
+
+
+def test_the_kept_runs_give_the_prices_in_the_readme() -> None:
+    text = (RUNS.parent / "README.md").read_text()
+    results = kept(RUNS / "evaluation-c5a6e78a.json")
+    first = {c.id for c in CASES}
+    for name in (HAIKU, SONNET, OPUS):
+        mine = [r for r in results if r["model"] == name and r["case"] in first]
+        low = sum(r["usd"] for r in mine) / len(mine) * 1000
+        high = sum(map(evaluation.alone, mine)) / len(mine) * 1000
+        assert f"US${low:.2f} to {high:.2f}" in text
 
 
 async def test_other_instructions_start_a_file_of_their_own(

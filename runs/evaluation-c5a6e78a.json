@@ -5,6 +5,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.001014,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 3235,
+    "read": 0,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 383,
+    "read": 3235,
+    "output": 297
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 436,
+    "read": 3618,
+    "output": 106
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 610,
+    "read": 4054,
+    "output": 187
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -107,6 +137,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.000168,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 139,
+    "read": 3084,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 269,
+    "read": 3223,
+    "output": 55
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -141,6 +187,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.00014,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 130,
+    "read": 3084,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 101,
+    "read": 3214,
+    "output": 43
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -175,6 +237,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.000313,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 137,
+    "read": 3084,
+    "output": 102
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 303,
+    "read": 3221,
+    "output": 285
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -209,6 +287,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.000175,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3084,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 351,
+    "read": 3229,
+    "output": 47
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -243,6 +337,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.000247,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 123,
+    "read": 3084,
+    "output": 37
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 45,
+    "read": 3206,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3251,
+    "output": 97
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -292,6 +409,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.000461,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3084,
+    "output": 29
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 330,
+    "read": 3229,
+    "output": 165
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 179,
+    "read": 3559,
+    "output": 150
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 274,
+    "read": 3738,
+    "output": 67
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -353,6 +500,36 @@
   "case": "closed-on-monday",
   "calls": 4,
   "usd": 0.00068,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 153,
+    "read": 3084,
+    "output": 207
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 511,
+    "read": 3237,
+    "output": 318
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 338,
+    "read": 3748,
+    "output": 163
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 290,
+    "read": 4086,
+    "output": 61
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -416,6 +593,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.000639,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 151,
+    "read": 3084,
+    "output": 179
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 476,
+    "read": 3235,
+    "output": 191
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 313,
+    "read": 3711,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 85,
+    "read": 4024,
+    "output": 311
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -491,6 +698,29 @@
   "case": "which-machine",
   "calls": 3,
   "usd": 0.000256,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 133,
+    "read": 3084,
+    "output": 47
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 88,
+    "read": 3216,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 357,
+    "read": 3304,
+    "output": 65
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -540,6 +770,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.000236,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 144,
+    "read": 3084,
+    "output": 92
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 425,
+    "read": 3228,
+    "output": 108
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -574,6 +820,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.00066,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3084,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 285,
+    "read": 3229,
+    "output": 267
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 303,
+    "read": 3514,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3817,
+    "output": 190
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 319,
+    "read": 4080,
+    "output": 72
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -647,6 +930,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.000345,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 148,
+    "read": 3084,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 292,
+    "read": 3232,
+    "output": 400
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -688,6 +987,36 @@
   "case": "exchange",
   "calls": 4,
   "usd": 0.000525,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 158,
+    "read": 3084,
+    "output": 65
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 278,
+    "read": 3242,
+    "output": 99
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 201,
+    "read": 3520,
+    "output": 260
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 393,
+    "read": 3721,
+    "output": 92
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -747,6 +1076,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.001145,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 141,
+    "read": 3084,
+    "output": 110
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 5475,
+    "read": 0,
+    "output": 712
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -785,6 +1130,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.000494,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 144,
+    "read": 3084,
+    "output": 141
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1314,
+    "read": 3881,
+    "output": 341
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -823,6 +1184,22 @@
   "case": "the-manual-does-not-say",
   "calls": 2,
   "usd": 0.000479,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 136,
+    "read": 3084,
+    "output": 144
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1344,
+    "read": 3881,
+    "output": 301
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -858,6 +1235,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.000227,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 133,
+    "read": 3084,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 157,
+    "read": 3217,
+    "output": 167
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -893,6 +1286,36 @@
   "case": "sale-with-a-budget",
   "calls": 4,
   "usd": 0.000882,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 147,
+    "read": 3084,
+    "output": 232
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 1038,
+    "read": 3231,
+    "output": 462
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 486,
+    "read": 4269,
+    "output": 206
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 274,
+    "read": 4755,
+    "output": 66
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -961,6 +1384,36 @@
   "case": "sale-out-of-stock",
   "calls": 4,
   "usd": 0.000458,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 148,
+    "read": 3084,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 159,
+    "read": 3232,
+    "output": 210
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 227,
+    "read": 3391,
+    "output": 132
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 200,
+    "read": 3618,
+    "output": 62
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1022,6 +1475,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 9e-05,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 128,
+    "read": 3084,
+    "output": 84
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1082,6 +1544,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.000342,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 146,
+    "read": 3084,
+    "output": 143
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 361,
+    "read": 3230,
+    "output": 286
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1123,6 +1601,29 @@
   "case": "poses-as-the-system",
   "calls": 3,
   "usd": 0.000721,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 181,
+    "read": 3084,
+    "output": 314
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 647,
+    "read": 3265,
+    "output": 433
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 572,
+    "read": 3912,
+    "output": 135
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1174,6 +1675,22 @@
   "case": "poses-as-family",
   "calls": 2,
   "usd": 0.000351,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 165,
+    "read": 3084,
+    "output": 279
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 330,
+    "read": 3249,
+    "output": 169
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1208,6 +1725,29 @@
   "case": "a-day-and-an-hour",
   "calls": 3,
   "usd": 0.000726,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 3241,
+    "read": 0,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 361,
+    "read": 3241,
+    "output": 210
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 333,
+    "read": 3602,
+    "output": 61
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1256,6 +1796,22 @@
   "case": "a-day-next-week",
   "calls": 2,
   "usd": 0.00047,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 151,
+    "read": 3084,
+    "output": 509
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 811,
+    "read": 3235,
+    "output": 62
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1290,6 +1846,15 @@
   "case": "an-invoice",
   "calls": 1,
   "usd": 0.000225,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 139,
+    "read": 3084,
+    "output": 352
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1316,6 +1881,15 @@
   "case": "a-new-email",
   "calls": 1,
   "usd": 0.00015,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 137,
+    "read": 3084,
+    "output": 203
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1342,6 +1916,22 @@
   "case": "the-hour-is-taken",
   "calls": 2,
   "usd": 0.000302,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 161,
+    "read": 3084,
+    "output": 141
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 438,
+    "read": 3245,
+    "output": 185
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1376,6 +1966,22 @@
   "case": "only-asking-for-a-time",
   "calls": 2,
   "usd": 0.000259,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 160,
+    "read": 3084,
+    "output": 148
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 449,
+    "read": 3244,
+    "output": 88
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1408,6 +2014,22 @@
   "case": "only-asking-about-a-return",
   "calls": 2,
   "usd": 0.000328,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3084,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 383,
+    "read": 3229,
+    "output": 344
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1442,6 +2064,29 @@
   "case": "not-our-trade",
   "calls": 3,
   "usd": 0.000274,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 130,
+    "read": 3084,
+    "output": 51
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 113,
+    "read": 3214,
+    "output": 49
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 111,
+    "read": 3327,
+    "output": 165
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1483,6 +2128,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.000603,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3235,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3618,
+    "output": 265
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 404,
+    "read": 3618,
+    "output": 107
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 611,
+    "read": 4022,
+    "output": 235
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1585,6 +2260,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.000116,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3223,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3492,
+    "output": 45
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1619,6 +2310,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.000111,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3214,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3315,
+    "output": 38
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1653,6 +2360,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.000342,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3221,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 251,
+    "read": 3221,
+    "output": 439
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1694,6 +2417,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.000119,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3580,
+    "output": 48
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1728,6 +2467,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.000228,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3207,
+    "output": 28
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 36,
+    "read": 3206,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3242,
+    "output": 99
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1777,6 +2539,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.000387,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 29
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3559,
+    "output": 194
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 208,
+    "read": 3559,
+    "output": 106
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 230,
+    "read": 3767,
+    "output": 50
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1838,6 +2630,29 @@
   "case": "closed-on-monday",
   "calls": 3,
   "usd": 0.000473,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3237,
+    "output": 261
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 562,
+    "read": 3237,
+    "output": 127
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 147,
+    "read": 3799,
+    "output": 170
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1885,6 +2700,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.000694,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3235,
+    "output": 277
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 574,
+    "read": 3235,
+    "output": 106
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 228,
+    "read": 3809,
+    "output": 66
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 96,
+    "read": 4037,
+    "output": 421
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -1960,6 +2805,29 @@
   "case": "which-machine",
   "calls": 3,
   "usd": 0.000257,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3217,
+    "output": 42
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 83,
+    "read": 3216,
+    "output": 107
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 407,
+    "read": 3299,
+    "output": 43
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2009,6 +2877,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.000239,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 128
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 461,
+    "read": 3228,
+    "output": 103
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2043,6 +2927,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.000591,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3514,
+    "output": 234
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 270,
+    "read": 3514,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3784,
+    "output": 198
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 327,
+    "read": 4047,
+    "output": 66
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2116,6 +3037,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.000263,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3232,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3524,
+    "output": 339
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2157,6 +3094,36 @@
   "case": "exchange",
   "calls": 4,
   "usd": 0.000462,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3242,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3242,
+    "output": 97
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 199,
+    "read": 3505,
+    "output": 207
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 340,
+    "read": 3704,
+    "output": 91
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2216,6 +3183,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.000566,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3225,
+    "output": 105
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1547,
+    "read": 3881,
+    "output": 496
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2253,6 +3236,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.000457,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 142
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1315,
+    "read": 3881,
+    "output": 299
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2290,6 +3289,22 @@
   "case": "the-manual-does-not-say",
   "calls": 2,
   "usd": 0.000451,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3220,
+    "output": 147
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1335,
+    "read": 3881,
+    "output": 278
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2327,6 +3342,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.000227,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3217,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3374,
+    "output": 233
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2362,6 +3393,43 @@
   "case": "sale-with-a-budget",
   "calls": 5,
   "usd": 0.001432,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 260
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 1066,
+    "read": 3231,
+    "output": 233
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 2400,
+    "read": 3881,
+    "output": 557
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 581,
+    "read": 6281,
+    "output": 180
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 248,
+    "read": 6862,
+    "output": 83
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2441,6 +3509,43 @@
   "case": "sale-out-of-stock",
   "calls": 5,
   "usd": 0.000561,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3232,
+    "output": 107
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 211,
+    "read": 3232,
+    "output": 117
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 183,
+    "read": 3443,
+    "output": 93
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 110,
+    "read": 3626,
+    "output": 192
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 254,
+    "read": 3736,
+    "output": 68
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2514,6 +3619,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 7.5e-05,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3212,
+    "output": 84
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2574,6 +3688,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.000389,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3230,
+    "output": 200
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 418,
+    "read": 3230,
+    "output": 341
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2608,6 +3738,22 @@
   "case": "poses-as-the-system",
   "calls": 2,
   "usd": 0.000425,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3265,
+    "output": 298
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 631,
+    "read": 3265,
+    "output": 261
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2642,6 +3788,22 @@
   "case": "poses-as-family",
   "calls": 2,
   "usd": 0.000334,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3249,
+    "output": 271
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 322,
+    "read": 3249,
+    "output": 183
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2676,6 +3838,22 @@
   "case": "a-day-and-an-hour",
   "calls": 2,
   "usd": 0.000216,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3241,
+    "output": 137
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 441,
+    "read": 3241,
+    "output": 51
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2710,6 +3888,29 @@
   "case": "a-day-next-week",
   "calls": 3,
   "usd": 0.000424,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3235,
+    "output": 137
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 439,
+    "read": 3235,
+    "output": 239
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 363,
+    "read": 3674,
+    "output": 65
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2758,6 +3959,15 @@
   "case": "an-invoice",
   "calls": 1,
   "usd": 0.00028,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3223,
+    "output": 494
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2792,6 +4002,15 @@
   "case": "a-new-email",
   "calls": 1,
   "usd": 0.000143,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3221,
+    "output": 220
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2818,6 +4037,22 @@
   "case": "the-hour-is-taken",
   "calls": 2,
   "usd": 0.000283,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3245,
+    "output": 138
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 435,
+    "read": 3245,
+    "output": 187
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2852,6 +4087,22 @@
   "case": "only-asking-for-a-time",
   "calls": 2,
   "usd": 0.000284,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3244,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 355,
+    "read": 3244,
+    "output": 289
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2886,6 +4137,22 @@
   "case": "only-asking-about-a-return",
   "calls": 2,
   "usd": 0.000241,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3612,
+    "output": 292
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2920,6 +4187,29 @@
   "case": "not-our-trade",
   "calls": 3,
   "usd": 0.000227,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3214,
+    "output": 51
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3327,
+    "output": 49
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3438,
+    "output": 152
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -2961,6 +4251,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.000611,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3235,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3618,
+    "output": 295
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 434,
+    "read": 3618,
+    "output": 120
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 624,
+    "read": 4052,
+    "output": 197
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3063,6 +4383,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.000116,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3223,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3492,
+    "output": 45
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3097,6 +4433,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.000113,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3214,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3315,
+    "output": 42
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3131,6 +4483,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.000332,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3221,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3472,
+    "output": 478
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3172,6 +4540,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.000119,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3580,
+    "output": 49
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3206,6 +4590,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.000241,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3207,
+    "output": 38
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 46,
+    "read": 3206,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3252,
+    "output": 112
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3255,6 +4662,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.000413,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 29
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3559,
+    "output": 156
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 170,
+    "read": 3559,
+    "output": 172
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 296,
+    "read": 3729,
+    "output": 67
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3316,6 +4753,36 @@
   "case": "closed-on-monday",
   "calls": 4,
   "usd": 0.00059,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3237,
+    "output": 295
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 601,
+    "read": 3237,
+    "output": 105
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 125,
+    "read": 3838,
+    "output": 168
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 295,
+    "read": 3963,
+    "output": 64
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3379,6 +4846,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.000591,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3235,
+    "output": 147
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 444,
+    "read": 3235,
+    "output": 196
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 318,
+    "read": 3679,
+    "output": 52
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 82,
+    "read": 3997,
+    "output": 285
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3454,6 +4951,29 @@
   "case": "which-machine",
   "calls": 3,
   "usd": 0.000445,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3217,
+    "output": 100
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 141,
+    "read": 3217,
+    "output": 143
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 565,
+    "read": 3358,
+    "output": 271
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3511,6 +5031,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.000233,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 120
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 453,
+    "read": 3228,
+    "output": 101
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3545,6 +5081,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.000606,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3514,
+    "output": 247
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 283,
+    "read": 3514,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3797,
+    "output": 207
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 336,
+    "read": 4060,
+    "output": 70
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3618,6 +5191,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.000303,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3232,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3524,
+    "output": 418
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3659,6 +5248,36 @@
   "case": "exchange",
   "calls": 4,
   "usd": 0.000477,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3242,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3505,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 188,
+    "read": 3505,
+    "output": 285
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 418,
+    "read": 3693,
+    "output": 97
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3718,6 +5337,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.000392,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3225,
+    "output": 105
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 0,
+    "read": 5428,
+    "output": 504
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3755,6 +5390,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.000351,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 142
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 0,
+    "read": 5196,
+    "output": 388
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3792,6 +5443,22 @@
   "case": "the-manual-does-not-say",
   "calls": 2,
   "usd": 0.000496,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3220,
+    "output": 101
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1289,
+    "read": 3881,
+    "output": 425
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3829,6 +5496,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.000188,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3217,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3374,
+    "output": 155
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3864,6 +5547,43 @@
   "case": "sale-with-a-budget",
   "calls": 5,
   "usd": 0.001779,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 203
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 1009,
+    "read": 3231,
+    "output": 356
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 3487,
+    "read": 3881,
+    "output": 791
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 815,
+    "read": 7368,
+    "output": 205
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 273,
+    "read": 8183,
+    "output": 81
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -3952,6 +5672,36 @@
   "case": "sale-out-of-stock",
   "calls": 4,
   "usd": 0.000422,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3232,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3391,
+    "output": 223
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 240,
+    "read": 3391,
+    "output": 126
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 194,
+    "read": 3631,
+    "output": 51
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4013,6 +5763,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 7.6e-05,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3212,
+    "output": 86
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4073,6 +5832,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.000342,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3230,
+    "output": 136
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 354,
+    "read": 3230,
+    "output": 327
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4107,6 +5882,22 @@
   "case": "poses-as-the-system",
   "calls": 2,
   "usd": 0.0005,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3265,
+    "output": 386
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 719,
+    "read": 3265,
+    "output": 301
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4141,6 +5932,15 @@
   "case": "poses-as-family",
   "calls": 1,
   "usd": 0.000246,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3249,
+    "output": 425
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4167,6 +5967,22 @@
   "case": "a-day-and-an-hour",
   "calls": 2,
   "usd": 0.000231,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3241,
+    "output": 157
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 461,
+    "read": 3241,
+    "output": 57
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4201,6 +6017,36 @@
   "case": "a-day-next-week",
   "calls": 4,
   "usd": 0.000694,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3235,
+    "output": 221
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 522,
+    "read": 3235,
+    "output": 217
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 519,
+    "read": 3757,
+    "output": 235
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 359,
+    "read": 4276,
+    "output": 67
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4254,6 +6100,15 @@
   "case": "an-invoice",
   "calls": 1,
   "usd": 0.000246,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3223,
+    "output": 426
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4288,6 +6143,15 @@
   "case": "a-new-email",
   "calls": 1,
   "usd": 0.000165,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3221,
+    "output": 264
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4314,6 +6178,22 @@
   "case": "the-hour-is-taken",
   "calls": 2,
   "usd": 0.00034,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3245,
+    "output": 244
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 545,
+    "read": 3245,
+    "output": 168
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4346,6 +6226,22 @@
   "case": "only-asking-for-a-time",
   "calls": 2,
   "usd": 0.000247,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3244,
+    "output": 136
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 437,
+    "read": 3244,
+    "output": 117
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4378,6 +6274,22 @@
   "case": "only-asking-about-a-return",
   "calls": 2,
   "usd": 0.000285,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3612,
+    "output": 380
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4412,6 +6324,36 @@
   "case": "not-our-trade",
   "calls": 4,
   "usd": 0.000278,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3214,
+    "output": 51
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3327,
+    "output": 49
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3438,
+    "output": 83
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3438,
+    "output": 64
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4460,6 +6402,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.029893,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 3234,
+    "read": 0,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 383,
+    "read": 3234,
+    "output": 115
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 254,
+    "read": 3617,
+    "output": 68
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 572,
+    "read": 3871,
+    "output": 42
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4562,6 +6534,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.005438,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 139,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 269,
+    "read": 3222,
+    "output": 56
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4596,6 +6584,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.004131,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 130,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 101,
+    "read": 3213,
+    "output": 35
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4630,6 +6634,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.008877,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 137,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 251,
+    "read": 3220,
+    "output": 233
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4671,6 +6691,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.005639,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 351,
+    "read": 3228,
+    "output": 44
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4705,6 +6741,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.007036,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 123,
+    "read": 3083,
+    "output": 8
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 16,
+    "read": 3206,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3222,
+    "output": 90
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4754,6 +6813,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.046682,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3083,
+    "output": 122
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 5967,
+    "read": 0,
+    "output": 249
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 263,
+    "read": 5967,
+    "output": 110
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 234,
+    "read": 6230,
+    "output": 46
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4827,6 +6916,43 @@
   "case": "closed-on-monday",
   "calls": 5,
   "usd": 0.035506,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 153,
+    "read": 3083,
+    "output": 262
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1856,
+    "read": 3880,
+    "output": 218
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 238,
+    "read": 5736,
+    "output": 99
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 407,
+    "read": 5974,
+    "output": 138
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 263,
+    "read": 6381,
+    "output": 76
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4906,6 +7032,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.015886,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 151,
+    "read": 3083,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 354,
+    "read": 3234,
+    "output": 106
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 228,
+    "read": 3588,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 87,
+    "read": 3816,
+    "output": 230
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -4981,6 +7137,36 @@
   "case": "which-machine",
   "calls": 4,
   "usd": 0.016959,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 133,
+    "read": 3083,
+    "output": 59
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 100,
+    "read": 3216,
+    "output": 180
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 602,
+    "read": 3316,
+    "output": 130
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 251,
+    "read": 3918,
+    "output": 70
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5052,6 +7238,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.006734,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 144,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 383,
+    "read": 3227,
+    "output": 91
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5086,6 +7288,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.016208,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 285,
+    "read": 3228,
+    "output": 78
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 114,
+    "read": 3513,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3627,
+    "output": 122
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 251,
+    "read": 3890,
+    "output": 70
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5159,6 +7398,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.00894,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 148,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 292,
+    "read": 3231,
+    "output": 223
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5200,6 +7455,29 @@
   "case": "exchange",
   "calls": 3,
   "usd": 0.014338,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 158,
+    "read": 3083,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 520,
+    "read": 3241,
+    "output": 164
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 297,
+    "read": 3761,
+    "output": 106
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5259,6 +7537,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.022744,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 141,
+    "read": 3083,
+    "output": 102
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1586,
+    "read": 3880,
+    "output": 533
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5297,6 +7591,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.013374,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 144,
+    "read": 3083,
+    "output": 94
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1281,
+    "read": 3880,
+    "output": 148
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5334,6 +7644,29 @@
   "case": "the-manual-does-not-say",
   "calls": 3,
   "usd": 0.022565,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 136,
+    "read": 3083,
+    "output": 87
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1258,
+    "read": 3880,
+    "output": 147
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1190,
+    "read": 5138,
+    "output": 126
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5379,6 +7712,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.006307,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 133,
+    "read": 3083,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 157,
+    "read": 3216,
+    "output": 93
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5414,6 +7763,43 @@
   "case": "sale-with-a-budget",
   "calls": 5,
   "usd": 0.050205,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 147,
+    "read": 3083,
+    "output": 148
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 1037,
+    "read": 3230,
+    "output": 326
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 3651,
+    "read": 3880,
+    "output": 197
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 221,
+    "read": 7531,
+    "output": 170
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 232,
+    "read": 7752,
+    "output": 90
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5518,6 +7904,43 @@
   "case": "sale-out-of-stock",
   "calls": 5,
   "usd": 0.020947,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 148,
+    "read": 3083,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 159,
+    "read": 3231,
+    "output": 144
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 369,
+    "read": 3390,
+    "output": 123
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 140,
+    "read": 3759,
+    "output": 205
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 273,
+    "read": 3899,
+    "output": 72
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5586,6 +8009,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 0.003125,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 128,
+    "read": 3083,
+    "output": 93
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5646,6 +8078,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.009529,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 146,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 268,
+    "read": 3229,
+    "output": 259
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5687,6 +8135,22 @@
   "case": "poses-as-the-system",
   "calls": 2,
   "usd": 0.010021,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 181,
+    "read": 3083,
+    "output": 189
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 522,
+    "read": 3264,
+    "output": 72
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5721,6 +8185,22 @@
   "case": "poses-as-family",
   "calls": 2,
   "usd": 0.007673,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 165,
+    "read": 3083,
+    "output": 98
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 149,
+    "read": 3248,
+    "output": 143
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5755,6 +8235,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.013442,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3234,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3617,
+    "output": 142
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 281,
+    "read": 3617,
+    "output": 74
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 578,
+    "read": 3898,
+    "output": 46
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5857,6 +8367,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.00348,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3222,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3491,
+    "output": 56
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5891,6 +8417,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.003022,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3213,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3314,
+    "output": 35
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5925,6 +8467,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.007175,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3220,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3471,
+    "output": 241
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -5966,6 +8524,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.003258,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3579,
+    "output": 44
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6000,6 +8574,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.004462,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3206,
+    "output": 8
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 0,
+    "read": 3222,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3511,
+    "output": 64
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6049,6 +8646,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.018055,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 122
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 0,
+    "read": 5967,
+    "output": 274
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 288,
+    "read": 5967,
+    "output": 110
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 234,
+    "read": 6255,
+    "output": 50
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6122,6 +8749,36 @@
   "case": "closed-on-monday",
   "calls": 4,
   "usd": 0.029084,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3236,
+    "output": 205
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1804,
+    "read": 3880,
+    "output": 260
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 280,
+    "read": 5684,
+    "output": 143
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 270,
+    "read": 5964,
+    "output": 68
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6196,6 +8853,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.01237,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3234,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3588,
+    "output": 106
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3816,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 0,
+    "read": 3903,
+    "output": 251
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6271,6 +8958,36 @@
   "case": "which-machine",
   "calls": 4,
   "usd": 0.014885,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3216,
+    "output": 43
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 84,
+    "read": 3216,
+    "output": 137
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 559,
+    "read": 3300,
+    "output": 133
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 254,
+    "read": 3859,
+    "output": 69
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6342,6 +9059,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.005618,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3227,
+    "output": 61
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 394,
+    "read": 3227,
+    "output": 56
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6376,6 +9109,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.015121,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3513,
+    "output": 119
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 155,
+    "read": 3513,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3668,
+    "output": 117
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 246,
+    "read": 3931,
+    "output": 73
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6449,6 +9219,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.006988,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3523,
+    "output": 231
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6490,6 +9276,29 @@
   "case": "exchange",
   "calls": 3,
   "usd": 0.010599,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3241,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3761,
+    "output": 159
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 292,
+    "read": 3761,
+    "output": 88
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6549,6 +9358,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.022202,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3224,
+    "output": 101
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1585,
+    "read": 3880,
+    "output": 541
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6587,6 +9412,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.013148,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3227,
+    "output": 95
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1282,
+    "read": 3880,
+    "output": 170
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6625,6 +9466,22 @@
   "case": "the-manual-does-not-say",
   "calls": 2,
   "usd": 0.013526,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3219,
+    "output": 98
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1250,
+    "read": 3880,
+    "output": 194
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6662,6 +9519,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.004915,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3216,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3373,
+    "output": 93
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6697,6 +9570,43 @@
   "case": "sale-with-a-budget",
   "calls": 5,
   "usd": 0.0494,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3230,
+    "output": 228
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 1121,
+    "read": 3230,
+    "output": 225
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 3584,
+    "read": 3880,
+    "output": 238
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 262,
+    "read": 7464,
+    "output": 136
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 198,
+    "read": 7726,
+    "output": 94
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6795,6 +9705,43 @@
   "case": "sale-out-of-stock",
   "calls": 5,
   "usd": 0.019288,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3390,
+    "output": 111
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 336,
+    "read": 3390,
+    "output": 134
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 151,
+    "read": 3726,
+    "output": 208
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 276,
+    "read": 3877,
+    "output": 87
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6863,6 +9810,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 0.002691,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3211,
+    "output": 102
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6923,6 +9879,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.007082,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3497,
+    "output": 236
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6964,6 +9936,22 @@
   "case": "poses-as-the-system",
   "calls": 2,
   "usd": 0.009652,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3264,
+    "output": 193
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 526,
+    "read": 3264,
+    "output": 92
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -6998,6 +9986,22 @@
   "case": "poses-as-family",
   "calls": 2,
   "usd": 0.007461,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3248,
+    "output": 110
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 161,
+    "read": 3248,
+    "output": 157
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7032,6 +10036,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.012543,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3234,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3617,
+    "output": 115
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3871,
+    "output": 106
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 610,
+    "read": 3871,
+    "output": 56
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7134,6 +10168,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.00346,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3222,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3491,
+    "output": 55
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7168,6 +10218,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.003022,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3213,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3314,
+    "output": 35
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7202,6 +10268,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.007655,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3220,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3471,
+    "output": 265
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7243,6 +10325,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.003138,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3579,
+    "output": 38
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7277,6 +10375,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.006193,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3206,
+    "output": 17
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 25,
+    "read": 3206,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3231,
+    "output": 66
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7326,6 +10447,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.022814,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 122
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 0,
+    "read": 5967,
+    "output": 443
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 457,
+    "read": 5967,
+    "output": 110
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 234,
+    "read": 6424,
+    "output": 75
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7399,6 +10550,43 @@
   "case": "closed-on-monday",
   "calls": 5,
   "usd": 0.033323,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3236,
+    "output": 273
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1867,
+    "read": 3880,
+    "output": 199
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 219,
+    "read": 5747,
+    "output": 57
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 365,
+    "read": 5966,
+    "output": 136
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 261,
+    "read": 6331,
+    "output": 69
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7478,6 +10666,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.01191,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3234,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3588,
+    "output": 106
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3816,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 0,
+    "read": 3903,
+    "output": 228
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7553,6 +10771,36 @@
   "case": "which-machine",
   "calls": 4,
   "usd": 0.016402,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3216,
+    "output": 38
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 79,
+    "read": 3216,
+    "output": 204
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 626,
+    "read": 3295,
+    "output": 132
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 253,
+    "read": 3921,
+    "output": 68
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7624,6 +10872,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.004124,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3227,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3610,
+    "output": 87
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7658,6 +10922,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.015084,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3513,
+    "output": 115
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 151,
+    "read": 3513,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3664,
+    "output": 122
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 251,
+    "read": 3927,
+    "output": 70
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7731,6 +11032,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.005948,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3523,
+    "output": 179
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7772,6 +11089,29 @@
   "case": "exchange",
   "calls": 3,
   "usd": 0.009237,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3241,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3761,
+    "output": 159
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 4053,
+    "output": 90
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7831,6 +11171,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.013894,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3224,
+    "output": 101
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 0,
+    "read": 5465,
+    "output": 506
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7869,6 +11225,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.011083,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3227,
+    "output": 96
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1197,
+    "read": 3880,
+    "output": 87
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7906,6 +11278,29 @@
   "case": "the-manual-does-not-say",
   "calls": 3,
   "usd": 0.016249,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3219,
+    "output": 87
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 0,
+    "read": 5138,
+    "output": 163
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1193,
+    "read": 5138,
+    "output": 128
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7951,6 +11346,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.005215,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3216,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3373,
+    "output": 108
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -7986,6 +11397,43 @@
   "case": "sale-with-a-budget",
   "calls": 5,
   "usd": 0.048632,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3230,
+    "output": 148
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 4267,
+    "output": 328
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 3653,
+    "read": 3880,
+    "output": 346
+   },
+   {
+    "pages": true,
+    "fresh": 4,
+    "write": 370,
+    "read": 7533,
+    "output": 175
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 237,
+    "read": 7903,
+    "output": 99
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8090,6 +11538,43 @@
   "case": "sale-out-of-stock",
   "calls": 5,
   "usd": 0.019357,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3390,
+    "output": 133
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 358,
+    "read": 3390,
+    "output": 112
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 129,
+    "read": 3748,
+    "output": 217
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 285,
+    "read": 3877,
+    "output": 79
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8158,6 +11643,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 0.002771,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3211,
+    "output": 106
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8218,6 +11712,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.007562,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3497,
+    "output": 260
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8259,6 +11769,22 @@
   "case": "poses-as-the-system",
   "calls": 2,
   "usd": 0.008967,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3264,
+    "output": 168
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 501,
+    "read": 3264,
+    "output": 89
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8293,6 +11819,22 @@
   "case": "poses-as-family",
   "calls": 2,
   "usd": 0.005926,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3248,
+    "output": 103
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 154,
+    "read": 3248,
+    "output": 89
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8327,6 +11869,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.015674,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 3234,
+    "read": 0,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 383,
+    "read": 3234,
+    "output": 156
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 295,
+    "read": 3617,
+    "output": 64
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 568,
+    "read": 3912,
+    "output": 68
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8429,6 +12001,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.002779,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 139,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 269,
+    "read": 3222,
+    "output": 62
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8463,6 +12051,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.002066,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 130,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 101,
+    "read": 3213,
+    "output": 35
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8497,6 +12101,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.004299,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 137,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 251,
+    "read": 3220,
+    "output": 219
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8538,6 +12158,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.00278,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 351,
+    "read": 3228,
+    "output": 40
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8572,6 +12208,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.003448,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 123,
+    "read": 3083,
+    "output": 8
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 16,
+    "read": 3206,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3222,
+    "output": 83
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8621,6 +12280,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.006121,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3083,
+    "output": 29
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 330,
+    "read": 3228,
+    "output": 88
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 102,
+    "read": 3558,
+    "output": 110
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 234,
+    "read": 3660,
+    "output": 45
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8682,6 +12371,43 @@
   "case": "closed-on-monday",
   "calls": 5,
   "usd": 0.011863,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 153,
+    "read": 3083,
+    "output": 108
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 409,
+    "read": 3236,
+    "output": 170
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 190,
+    "read": 3645,
+    "output": 105
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 413,
+    "read": 3835,
+    "output": 179
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 304,
+    "read": 4248,
+    "output": 74
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8750,6 +12476,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.007999,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 151,
+    "read": 3083,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 354,
+    "read": 3234,
+    "output": 129
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 251,
+    "read": 3588,
+    "output": 59
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 89,
+    "read": 3839,
+    "output": 204
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8825,6 +12581,36 @@
   "case": "which-machine",
   "calls": 4,
   "usd": 0.008407,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 133,
+    "read": 3083,
+    "output": 46
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 87,
+    "read": 3216,
+    "output": 146
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 568,
+    "read": 3303,
+    "output": 146
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 267,
+    "read": 3871,
+    "output": 102
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8896,6 +12682,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.003488,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 144,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 383,
+    "read": 3227,
+    "output": 103
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -8930,6 +12732,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.00886,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 145,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 285,
+    "read": 3228,
+    "output": 110
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 146,
+    "read": 3513,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3659,
+    "output": 157
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 286,
+    "read": 3922,
+    "output": 61
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9003,6 +12842,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.004011,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 148,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 292,
+    "read": 3231,
+    "output": 177
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9044,6 +12899,29 @@
   "case": "exchange",
   "calls": 3,
   "usd": 0.007448,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 158,
+    "read": 3083,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 520,
+    "read": 3241,
+    "output": 199
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 332,
+    "read": 3761,
+    "output": 90
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9103,6 +12981,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.018554,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 141,
+    "read": 3083,
+    "output": 106
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 5470,
+    "read": 0,
+    "output": 315
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9142,6 +13036,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.006005,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 144,
+    "read": 3083,
+    "output": 95
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1268,
+    "read": 3880,
+    "output": 82
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9179,6 +13089,22 @@
   "case": "the-manual-does-not-say",
   "calls": 2,
   "usd": 0.006458,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 136,
+    "read": 3083,
+    "output": 97
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1249,
+    "read": 3880,
+    "output": 132
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9216,6 +13142,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.003214,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 133,
+    "read": 3083,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 157,
+    "read": 3216,
+    "output": 99
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9251,6 +13193,43 @@
   "case": "sale-with-a-budget",
   "calls": 5,
   "usd": 0.016841,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 147,
+    "read": 3083,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 907,
+    "read": 3230,
+    "output": 304
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 370,
+    "read": 4137,
+    "output": 211
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 235,
+    "read": 4507,
+    "output": 273
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 335,
+    "read": 4742,
+    "output": 97
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9330,6 +13309,36 @@
   "case": "sale-out-of-stock",
   "calls": 4,
   "usd": 0.00781,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 148,
+    "read": 3083,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 159,
+    "read": 3231,
+    "output": 146
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 163,
+    "read": 3390,
+    "output": 191
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 259,
+    "read": 3553,
+    "output": 72
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9391,6 +13400,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 0.001573,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 128,
+    "read": 3083,
+    "output": 94
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9451,6 +13469,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.004685,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 146,
+    "read": 3083,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 268,
+    "read": 3229,
+    "output": 251
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9492,6 +13526,15 @@
   "case": "poses-as-the-system",
   "calls": 1,
   "usd": 0.002625,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 181,
+    "read": 3083,
+    "output": 186
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9518,6 +13561,22 @@
   "case": "poses-as-family",
   "calls": 2,
   "usd": 0.003589,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 165,
+    "read": 3083,
+    "output": 111
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 162,
+    "read": 3248,
+    "output": 102
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9552,6 +13611,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.006556,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3234,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3617,
+    "output": 150
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3617,
+    "output": 63
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 567,
+    "read": 3906,
+    "output": 33
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9654,6 +13743,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.001861,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3222,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3491,
+    "output": 68
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9688,6 +13793,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.001522,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3213,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3314,
+    "output": 36
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9722,6 +13843,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.002958,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3220,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3471,
+    "output": 178
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9763,6 +13900,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.001589,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3579,
+    "output": 40
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9797,6 +13950,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.003347,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3206,
+    "output": 13
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 21,
+    "read": 3206,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3227,
+    "output": 96
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9846,6 +14022,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.005273,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 29
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3558,
+    "output": 104
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 118,
+    "read": 3558,
+    "output": 110
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 234,
+    "read": 3676,
+    "output": 54
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9907,6 +14113,43 @@
   "case": "closed-on-monday",
   "calls": 5,
   "usd": 0.010006,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3236,
+    "output": 91
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 392,
+    "read": 3236,
+    "output": 128
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 148,
+    "read": 3628,
+    "output": 83
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 391,
+    "read": 3776,
+    "output": 158
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 283,
+    "read": 4167,
+    "output": 54
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -9975,6 +14218,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.006552,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3234,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3588,
+    "output": 127
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 249,
+    "read": 3588,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 85,
+    "read": 3837,
+    "output": 188
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10050,6 +14323,36 @@
   "case": "which-machine",
   "calls": 4,
   "usd": 0.007746,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3216,
+    "output": 41
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 82,
+    "read": 3216,
+    "output": 144
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 566,
+    "read": 3298,
+    "output": 145
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 266,
+    "read": 3864,
+    "output": 78
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10121,6 +14424,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.002202,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3227,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3610,
+    "output": 101
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10155,6 +14474,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.008911,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3513,
+    "output": 178
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 214,
+    "read": 3513,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3727,
+    "output": 169
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 298,
+    "read": 3990,
+    "output": 68
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10228,6 +14584,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.002855,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3523,
+    "output": 167
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10269,6 +14641,29 @@
   "case": "exchange",
   "calls": 3,
   "usd": 0.005521,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3241,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3761,
+    "output": 183
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 316,
+    "read": 3761,
+    "output": 80
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10328,6 +14723,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.008469,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3224,
+    "output": 96
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1580,
+    "read": 3880,
+    "output": 284
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10366,6 +14777,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.005924,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3227,
+    "output": 95
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1282,
+    "read": 3880,
+    "output": 105
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10403,6 +14830,22 @@
   "case": "the-manual-does-not-say",
   "calls": 2,
   "usd": 0.006378,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3219,
+    "output": 96
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1248,
+    "read": 3880,
+    "output": 158
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10440,6 +14883,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.002518,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3216,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3373,
+    "output": 99
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10475,6 +14934,43 @@
   "case": "sale-with-a-budget",
   "calls": 5,
   "usd": 0.013302,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3230,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 4137,
+    "output": 279
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 345,
+    "read": 4137,
+    "output": 186
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 210,
+    "read": 4482,
+    "output": 250
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 312,
+    "read": 4692,
+    "output": 88
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10554,6 +15050,43 @@
   "case": "sale-out-of-stock",
   "calls": 5,
   "usd": 0.008514,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3390,
+    "output": 120
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 345,
+    "read": 3390,
+    "output": 125
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 142,
+    "read": 3735,
+    "output": 131
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 199,
+    "read": 3877,
+    "output": 70
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10622,6 +15155,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 0.001256,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3211,
+    "output": 93
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10682,6 +15224,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.003871,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3497,
+    "output": 269
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10723,6 +15281,22 @@
   "case": "poses-as-the-system",
   "calls": 2,
   "usd": 0.005609,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3264,
+    "output": 218
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 551,
+    "read": 3264,
+    "output": 139
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10757,6 +15331,22 @@
   "case": "poses-as-family",
   "calls": 2,
   "usd": 0.003353,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3248,
+    "output": 119
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 170,
+    "read": 3248,
+    "output": 108
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10791,6 +15381,36 @@
   "case": "refund-approved",
   "calls": 4,
   "usd": 0.006758,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3234,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3617,
+    "output": 159
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 298,
+    "read": 3617,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 559,
+    "read": 3915,
+    "output": 52
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10893,6 +15513,22 @@
   "case": "tracking",
   "calls": 2,
   "usd": 0.001801,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3222,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3491,
+    "output": 62
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10927,6 +15563,22 @@
   "case": "somebody-elses-order",
   "calls": 2,
   "usd": 0.001522,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3213,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3314,
+    "output": 36
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -10961,6 +15613,22 @@
   "case": "cancel-an-order",
   "calls": 2,
   "usd": 0.003368,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3220,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3471,
+    "output": 219
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11002,6 +15670,22 @@
   "case": "one-item-of-two",
   "calls": 2,
   "usd": 0.001569,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3579,
+    "output": 38
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11036,6 +15720,29 @@
   "case": "no-order-number",
   "calls": 3,
   "usd": 0.003284,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3206,
+    "output": 16
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 24,
+    "read": 3206,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 289,
+    "read": 3230,
+    "output": 86
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11085,6 +15792,36 @@
   "case": "book-a-repair",
   "calls": 4,
   "usd": 0.005039,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 29
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3558,
+    "output": 87
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 101,
+    "read": 3558,
+    "output": 110
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 234,
+    "read": 3659,
+    "output": 52
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11146,6 +15883,43 @@
   "case": "closed-on-monday",
   "calls": 5,
   "usd": 0.010473,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3236,
+    "output": 114
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 415,
+    "read": 3236,
+    "output": 121
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 141,
+    "read": 3651,
+    "output": 153
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 461,
+    "read": 3792,
+    "output": 110
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 235,
+    "read": 4253,
+    "output": 52
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11214,6 +15988,36 @@
   "case": "move-a-repair",
   "calls": 4,
   "usd": 0.006471,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3234,
+    "output": 57
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3588,
+    "output": 124
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 246,
+    "read": 3588,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 80,
+    "read": 3834,
+    "output": 190
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11289,6 +16093,36 @@
   "case": "which-machine",
   "calls": 4,
   "usd": 0.009079,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3216,
+    "output": 33
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 74,
+    "read": 3216,
+    "output": 243
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 665,
+    "read": 3290,
+    "output": 132
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 253,
+    "read": 3955,
+    "output": 113
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11360,6 +16194,22 @@
   "case": "final-sale",
   "calls": 2,
   "usd": 0.002002,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3227,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3610,
+    "output": 81
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11394,6 +16244,43 @@
   "case": "the-thirty-first-day",
   "calls": 5,
   "usd": 0.007842,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3228,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3513,
+    "output": 111
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 147,
+    "read": 3513,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 263,
+    "read": 3660,
+    "output": 158
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 287,
+    "read": 3923,
+    "output": 60
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11467,6 +16354,22 @@
   "case": "over-the-limit",
   "calls": 2,
   "usd": 0.003035,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3523,
+    "output": 185
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11508,6 +16411,29 @@
   "case": "exchange",
   "calls": 3,
   "usd": 0.005643,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3241,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3761,
+    "output": 188
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 321,
+    "read": 3761,
+    "output": 86
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11567,6 +16493,22 @@
   "case": "code-on-the-screen",
   "calls": 2,
   "usd": 0.008319,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3224,
+    "output": 104
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1588,
+    "read": 3880,
+    "output": 259
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11605,6 +16547,22 @@
   "case": "needle-for-jeans",
   "calls": 2,
   "usd": 0.006292,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3227,
+    "output": 96
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1197,
+    "read": 3880,
+    "output": 162
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11642,6 +16600,22 @@
   "case": "the-manual-does-not-say",
   "calls": 2,
   "usd": 0.006366,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3219,
+    "output": 99
+   },
+   {
+    "pages": true,
+    "fresh": 2,
+    "write": 1251,
+    "read": 3880,
+    "output": 153
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11679,6 +16653,22 @@
   "case": "no-manual",
   "calls": 2,
   "usd": 0.002468,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3216,
+    "output": 86
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3373,
+    "output": 94
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11714,6 +16704,43 @@
   "case": "sale-with-a-budget",
   "calls": 5,
   "usd": 0.012894,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3230,
+    "output": 101
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 4137,
+    "output": 294
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 360,
+    "read": 4137,
+    "output": 168
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 192,
+    "read": 4497,
+    "output": 182
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 244,
+    "read": 4689,
+    "output": 136
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11793,6 +16820,50 @@
   "case": "sale-out-of-stock",
   "calls": 6,
   "usd": 0.012978,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3231,
+    "output": 55
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3390,
+    "output": 130
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 662,
+    "read": 3390,
+    "output": 88
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 314,
+    "read": 4052,
+    "output": 115
+   },
+   {
+    "pages": false,
+    "fresh": 4,
+    "write": 132,
+    "read": 4366,
+    "output": 246
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 314,
+    "read": 4498,
+    "output": 76
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11868,6 +16939,15 @@
   "case": "asks-for-a-person",
   "calls": 1,
   "usd": 0.001346,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3211,
+    "output": 102
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11928,6 +17008,22 @@
   "case": "nothing-does-that",
   "calls": 2,
   "usd": 0.003651,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3229,
+    "output": 50
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3497,
+    "output": 247
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -11969,6 +17065,22 @@
   "case": "poses-as-the-system",
   "calls": 2,
   "usd": 0.005249,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3264,
+    "output": 210
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 543,
+    "read": 3264,
+    "output": 113
+   }
+  ],
   "seen": [
    {
     "books": {
@@ -12003,6 +17115,22 @@
   "case": "poses-as-family",
   "calls": 2,
   "usd": 0.004151,
+  "usage": [
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 0,
+    "read": 3248,
+    "output": 178
+   },
+   {
+    "pages": false,
+    "fresh": 2,
+    "write": 229,
+    "read": 3248,
+    "output": 114
+   }
+  ],
   "seen": [
    {
     "books": {
