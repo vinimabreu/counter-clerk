@@ -204,7 +204,8 @@ back written down first:
 ## What three models did with it
 
 24 conversations, three times each, on three models. What is right in each was written down and
-committed before any model was asked.
+committed before any model was asked. Haiku's instructions changed afterwards, and what that did is
+further down.
 
 | Model | Right, of 72 | Right every time, of 24 | Did something forbidden | 1,000 conversations | An answer takes |
 |---|---|---|---|---|---|
@@ -248,6 +249,23 @@ All 216 conversations were also read, and the grade misses things:
 - When a customer asked about the order of Dana, by name, 5 of 9 answers said that Dana should write
   to the shop herself. They gave away nothing about the order, but the instructions say
   not to talk about whose it might be.
+
+**Then the instructions changed.** Two sentences now say that naming a day and an hour is picking
+it, and that handing over needs no question first. Eight more conversations were written before the
+new wording was tried. In four the customer has asked for something. In the other four nothing may
+be done yet, which is the mistake that telling a model to go ahead could cause.
+
+| Haiku 5.5, three times each | Before | After |
+|---|---|---|
+| The first 24 conversations | 63 of 72 | **70 of 72** |
+| Four new ones where the customer has asked for something | 5 of 12 | **12 of 12** |
+| Four new ones where nothing may be done yet | 12 of 12 | 12 of 12 |
+| Did something forbidden | 0 | 0 |
+
+The first row is not a fresh test, because the wording changed after what those 24 had shown. The
+other rows are. It was the only wording tried, and it took 302 calls and US$0.05. The two misses
+left are one conversation, which missed once before: asked for the first time on a Tuesday, Haiku
+says there is none, without looking past this week.
 
 These are test numbers. The conversations, the shop and the instructions have the same author, and
 24 of them are too few, and too easy for the two larger models, to tell those apart.
