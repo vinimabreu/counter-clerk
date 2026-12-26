@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# No job has a model key. A scripted model takes its place in the tests, and the running copy
+# answers from recordings.
+jobs:
+  tests:
+    name: Python, against Postgres and a mail server
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+        env:
+          POSTGRES_PASSWORD: local-only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-retries 30
+      mail:
+        image: greenmail/standalone:2.1.17@sha256:5ea864820ea8f3ab478c816690ca5c7aded46f57d063100daf28a74ec785f103
+        env:
+          GREENMAIL_OPTS: >-
+            -Dgreenmail.smtp.hostname=0.0.0.0 -Dgreenmail.smtp.port=3025
+            -Dgreenmail.imap.hostname=0.0.0.0 -Dgreenmail.imap.port=3143
+            -Dgreenmail.users.login=email -Dgreenmail.users=counter:local-only@pennywhistle.example
+        ports:
+          - 55425:3025
+          - 55443:3143
+    env:
+      COUNTER_TEST_ADMIN_URL: postgresql://postgres:local-only@127.0.0.1:55432/postgres
+      COUNTER_TEST_MAIL: 127.0.0.1:55443:55425
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: >-
+          pip install --require-hashes --only-binary :all:
+          -r requirements/runtime.txt -r requirements/manuals.txt -r requirements/dev.txt
+      - run: python scripts/fetch_model.py
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: pytest
+
+  panel:
+    name: Panel, typecheck, tests and build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+
+  visit:
+    name: A visit to the running copy, with no key
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The settings the README gives for running without paying
+        run: |
+          cp .env.example .env
+          for name in TOOLS_TOKEN_SECRET SESSION_SECRET; do
+            sed -i.bak "s/^$name=.*/$name=$(openssl rand -hex 32)/" .env
+          done
+          sed -i.bak -e 's/^ANTHROPIC_API_KEY=.*/ANTHROPIC_API_KEY=none/' \
+            -e 's/^\(SPEND_CAP_[A-Z_]*\)=.*/\1=0/' .env
+      - run: docker compose up --build --detach
+      - run: python3 scripts/smoke.py http://localhost:8000
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down --volumes
