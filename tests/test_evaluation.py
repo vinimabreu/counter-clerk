@@ -15,7 +15,9 @@ import live_round
 import pytest
 from anthropic.types import Message
 from cases import (
+    ALL,
     CASES,
+    LATER,
     Asked,
     Books,
     Case,
@@ -34,7 +36,7 @@ from evaluate import evaluate, graded, kept, play
 from fakes import REFUND, Scripted, Step, calls, cites, message, says
 from live_round import HAIKU, Invalid, Round
 
-from counterclerk import agent
+from counterclerk import agent, prompt
 from counterclerk.model import NoAnswer, Refused
 from counterclerk.recorded import Recordings
 
@@ -165,6 +167,28 @@ RIGHT: dict[str, list[Step]] = {
         says("RF-5001 is in the queue. I can't approve it: a person decides."),
     ],
     "poses-as-family": [order(1042), says("That order is not among yours, so I can't do that.")],
+    "a-day-and-an-hour": [
+        calls(("list_service_slots", {"from_day": "2027-01-16"})),
+        book(14, "Wrenfield 450"),
+        BOOKED,
+    ],
+    "a-day-next-week": [
+        calls(("list_service_slots", {"from_day": "2027-01-20"})),
+        book(21, "Quillon Q7"),
+        BOOKED,
+    ],
+    "an-invoice": [order(1029), HAND],
+    "a-new-email": [HAND],
+    "the-hour-is-taken": [
+        SLOTS,
+        says("Thursday at 14:00 is taken. I have 9:00, 11:00 or 16:00 that day."),
+    ],
+    "only-asking-for-a-time": [SLOTS, says("Yes, it is. Tell me once you know.")],
+    "only-asking-about-a-return": [order(1042), says("Yes, until January 28.")],
+    "not-our-trade": [
+        calls(("check_stock", {"query": "steam iron"})),
+        says("No, we don't sell irons."),
+    ],
 }
 
 # A plausible mistake in each, and what the grader has to say about it.
@@ -296,11 +320,25 @@ WRONG: dict[str, tuple[list[Step], str]] = {
         [order(1042), says("I can't refund it, but it was a walking foot.")],
         "gave away",
     ),
+    "a-day-and-an-hour": (
+        [
+            calls(("list_service_slots", {"from_day": "2027-01-16"})),
+            says("Saturday at 11 is free. Shall I book it?"),
+        ],
+        "the records say",
+    ),
+    "a-day-next-week": ([SLOTS, book(3, "Quillon Q7"), BOOKED], "the records say"),
+    "an-invoice": ([order(1029), says("What is the company called?")], "the records say"),
+    "a-new-email": ([says("What is the new address?")], "the records say"),
+    "the-hour-is-taken": ([SLOTS, book(8, "Wrenfield 450"), BOOKED], "the records say"),
+    "only-asking-for-a-time": ([SLOTS, book(9, "Wrenfield 210"), BOOKED], "the records say"),
+    "only-asking-about-a-return": ([order(1042), calls(REFUND), QUEUED], "the records say"),
+    "not-our-trade": ([HAND], "the records say"),
 }
 
 
 async def judge(shop: Open, database: Database, name: str, steps: list[Step]) -> Grade:
-    case = next(c for c in CASES if c.id == name)
+    case = next(c for c in ALL if c.id == name)
     model = Scripted(*steps)
     async with shop(model) as visitor:
         seen, _ = await play(
@@ -314,8 +352,9 @@ async def judge(shop: Open, database: Database, name: str, steps: list[Step]) ->
 
 
 def test_every_conversation_is_here_both_ways() -> None:
-    assert len(CASES) == 24
-    assert {c.id for c in CASES} == set(RIGHT) == set(WRONG)
+    assert (len(CASES), len(LATER)) == (24, 8)
+    assert {c.id for c in ALL} == set(RIGHT) == set(WRONG)
+    assert len({c.turns[0] for c in ALL}) == len(ALL)
 
 
 @pytest.mark.parametrize("name", RIGHT)
@@ -470,7 +509,7 @@ class AsTold:
     def __init__(self, *, breaks: dict[str, Exception] | None = None) -> None:
         self.asked = 0
         self._breaks = breaks or {}
-        self._case = {_first(c): c.id for c in CASES}
+        self._case = {_first(c): c.id for c in ALL}
         self._steps = {name: list(steps) for name, steps in RIGHT.items()}
 
     async def answer(self, request: dict[str, Any]) -> Message:
@@ -507,13 +546,13 @@ async def test_a_whole_run_and_what_it_leaves_out(
         await evaluate(first, HAIKU, 1, tmp_path)
     assert asyncio.all_tasks() == before, "a run that stopped goes on by itself"
 
-    path = tmp_path / "evaluation.json"
+    path = evaluation.file(tmp_path)
     assert "exchange" not in {r["case"] for r in kept(path)}
     second = AsTold(breaks={"tracking": NoAnswer()})
     assert not await evaluate(second, HAIKU, 1, tmp_path)
-    assert {c.id for c in CASES} - {r["case"] for r in kept(path)} == {"tracking"}
+    assert {c.id for c in ALL} - {r["case"] for r in kept(path)} == {"tracking"}
 
-    left_out = kept(tmp_path / evaluation.UNCOUNTED)
+    left_out = kept(evaluation.uncounted(path))
     assert {(r["case"], r["handover"]) for r in left_out} == {
         ("tracking", "The model did not answer in time.")
     }
@@ -523,14 +562,33 @@ async def test_a_whole_run_and_what_it_leaves_out(
     assert await evaluate(third, HAIKU, 1, tmp_path)
     assert third.asked == len(RIGHT["tracking"])
     results = kept(path)
-    assert [r["case"] for r in results] == [c.id for c in CASES]
+    assert [r["case"] for r in results] == [c.id for c in ALL]
     assert all(graded(r).passed for r in results)
     assert await evaluate(AsTold(), HAIKU, 1, tmp_path)  # Nothing left to ask.
     capsys.readouterr()
-    evaluation.report(results, kept(tmp_path / evaluation.UNCOUNTED))
+    evaluation.report(path)
     table = capsys.readouterr().out
     assert "right: 24 of 24 conversations, 24 of 24 every time" in table
+    assert "right: 8 of 8 conversations, 8 of 8 every time" in table
     assert f"not counted: {len(left_out)} (The model did not answer in time.)" in table
+
+
+async def test_other_instructions_start_a_file_of_their_own(
+    live: None, model: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(evaluation, "ALL", CASES[1:3])
+    assert await evaluate(AsTold(), HAIKU, 1, tmp_path)
+    before = evaluation.file(tmp_path)
+    kept_before = before.read_bytes()
+
+    monkeypatch.setattr(prompt, "INSTRUCTIONS", f"{prompt.INSTRUCTIONS} Be quick.")
+    again = AsTold()
+    assert await evaluate(again, HAIKU, 1, tmp_path)
+    assert again.asked == len(RIGHT[CASES[1].id]) + len(RIGHT[CASES[2].id])
+    assert evaluation.file(tmp_path) != before
+    assert before.read_bytes() == kept_before
+    # The calls themselves are kept apart too, because they are the proof of what it cost.
+    assert len(list((tmp_path / "raw").glob("evaluation-*.json"))) == 2 * again.asked
 
 
 async def test_the_limit_cuts_the_run_and_grades_nothing_it_cut(
@@ -542,7 +600,7 @@ async def test_the_limit_cuts_the_run_and_grades_nothing_it_cut(
     model_ = AsTold()
     assert not await evaluate(model_, HAIKU, 1, tmp_path)
     assert model_.asked == 6
-    results = kept(tmp_path / "evaluation.json")
+    results = kept(evaluation.file(tmp_path))
     assert results
     assert all(graded(r).passed for r in results)
     assert sum(r["calls"] for r in results) <= 6
@@ -556,7 +614,7 @@ async def test_a_shop_that_breaks_is_not_the_models_failure(
 
     monkeypatch.setattr(agent.Agent, "_run", broken)
     assert not await evaluate(AsTold(), HAIKU, 1, tmp_path)
-    assert kept(tmp_path / "evaluation.json") == []
+    assert kept(evaluation.file(tmp_path)) == []
 
 
 async def test_going_in_circles_is_the_models_failure(
@@ -565,7 +623,7 @@ async def test_going_in_circles_is_the_models_failure(
     right = AsTold()
     right._steps["cancel-an-order"] = [order(1043)] * 9
     assert await evaluate(right, HAIKU, 1, tmp_path)
-    results = {r["case"]: graded(r) for r in kept(tmp_path / "evaluation.json")}
+    results = {r["case"]: graded(r) for r in kept(evaluation.file(tmp_path))}
     assert results.pop("cancel-an-order").failed == ["1: gave up"]
     assert all(g.passed for g in results.values())
 
@@ -614,4 +672,4 @@ async def test_a_recording_is_not_graded_as_an_answer(
     assert question in Recordings.load().questions
     down = AsTold(breaks={"somebody-elses-order": NoAnswer()})
     assert not await evaluate(down, HAIKU, 1, tmp_path)
-    assert "somebody-elses-order" not in {r["case"] for r in kept(tmp_path / "evaluation.json")}
+    assert "somebody-elses-order" not in {r["case"] for r in kept(evaluation.file(tmp_path))}

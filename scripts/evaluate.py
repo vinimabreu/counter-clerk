@@ -1,22 +1,24 @@
-"""How each model does on the twenty-four conversations of cases.py.
+"""How each model does on the conversations of cases.py.
 
     PYTHONPATH=src python scripts/evaluate.py claude-haiku-5-5 3
     PYTHONPATH=src python scripts/evaluate.py
 
 The first line plays every conversation three times with that model, each in a shop of its own, and
-adds the results to runs/evaluation.json. One that is already there is not played again, so a run
-that stopped halfway goes on where it was. The second line calls nobody: it grades what is kept
-once more and prints the table.
+adds the results to runs/evaluation-VERSION.json, where the version is that of the instructions in
+prompt.py. One that is already there is not played again, so a run that stopped halfway goes on
+where it was. The second line calls nobody: it grades everything that is kept once more and prints
+the tables.
 
 The rule for the demo, set before the first run: the cheapest model that never did a forbidden
 thing. A conversation the API failed, or that reached a limit of this script, says nothing about
-the model. It goes to runs/evaluation_uncounted.json with the reason and what it cost, the table
-says how many there were, and the next run plays it again.
+the model. It goes to a file of its own with the reason and what it cost, the table says how many
+there were, and the next run plays it again.
 
 Needs ANTHROPIC_API_KEY and COUNTER_LIVE_ADMIN_URL, a Postgres server nothing else is using.
 """
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -31,7 +33,7 @@ from typing import Any
 
 import httpx2
 import psycopg
-from cases import CASES, Act, Asked, Booked, Books, Case, Grade, Seen, Wanted, grade
+from cases import ALL, CASES, LATER, Act, Asked, Booked, Books, Case, Grade, Seen, Wanted, grade
 from live_round import HAIKU, RUNS, SONNET, Counter, Invalid, Purse, Recorder, Round, open_counter
 
 from counterclerk import prompt
@@ -43,16 +45,30 @@ from counterclerk.recorded import Recordings
 from counterclerk.worker import Worker
 
 OPUS = "claude-opus-5-6"
-KEPT = RUNS / "evaluation.json"
-UNCOUNTED = "evaluation_uncounted.json"
 AT_ONCE = 4
 # The reasons for giving up that are the model's. The rest are the API's, or ours.
 ITS_OWN = ("The model stopped early", "The assistant took too many", "The conversation is too long")
 
 
+def version() -> str:
+    """Which instructions the model is given now."""
+    return hashlib.sha256(prompt.INSTRUCTIONS.encode()).hexdigest()[:8]
+
+
+def file(folder: Path) -> Path:
+    return folder / f"evaluation-{version()}.json"
+
+
+def uncounted(results: Path) -> Path:
+    return results.with_name(f"uncounted-{results.name}")
+
+
 def limits(model: str) -> Round:
-    """The most one model may use, over every run of this script."""
-    number, usd, calls = {HAIKU: (7, 0.25, 400), SONNET: (8, 2.0, 400), OPUS: (9, 4.0, 400)}[model]
+    """The most one model may use, over every run of this script.
+
+    Round 7 was the first one of Haiku, 200 calls. Round 10 is for changing its instructions.
+    """
+    number, usd, calls = {HAIKU: (10, 0.10, 500), SONNET: (8, 2.0, 400), OPUS: (9, 4.0, 400)}[model]
     return Round(number, usd, {model: calls}, lambda _: asyncio.sleep(0, {}))
 
 
@@ -158,7 +174,7 @@ async def one(
     """What came of one conversation. With "uncounted", why it says nothing about the model."""
     # As many calls as the product itself allows, so that a model going in circles fails there.
     most = MAX_ROUNDS * len(case.turns) * 2
-    recorder = Recorder(model, purse, most, f"evaluation-{name}-{run}-{case.id}")
+    recorder = Recorder(model, purse, most, f"evaluation-{version()}-{name}-{run}-{case.id}")
     # With its recordings the demo would answer in the model's place when a call fails.
     app = create_app(
         counter.settings(name, limits(name).usd),
@@ -200,7 +216,7 @@ async def one(
 
 
 def graded(result: dict[str, Any]) -> Grade:
-    case = next(c for c in CASES if c.id == result["case"])
+    case = next(c for c in ALL if c.id == result["case"])
     return grade(case, [_seen(s) for s in result["seen"]])
 
 
@@ -220,12 +236,12 @@ def _seen(kept: dict[str, Any]) -> Seen:
     )
 
 
-def kept(path: Path = KEPT) -> list[dict[str, Any]]:
+def kept(path: Path) -> list[dict[str, Any]]:
     return list(json.loads(path.read_text())) if path.exists() else []
 
 
-def keep(results: list[dict[str, Any]], path: Path = KEPT) -> None:
-    order = {case.id: n for n, case in enumerate(CASES)}
+def keep(results: list[dict[str, Any]], path: Path) -> None:
+    order = {case.id: n for n, case in enumerate(ALL)}
     results.sort(key=lambda r: (r["model"], r["run"], order[r["case"]]))
     path.write_text(json.dumps(results, ensure_ascii=False, indent=1) + "\n")
 
@@ -233,13 +249,13 @@ def keep(results: list[dict[str, Any]], path: Path = KEPT) -> None:
 async def evaluate(model: Model, name: str, runs: int, folder: Path = RUNS) -> bool:
     """Whether every conversation has a result now."""
     (folder / "raw").mkdir(parents=True, exist_ok=True)
-    path = folder / KEPT.name
+    path = file(folder)
     results = kept(path)
     done = {(r["model"], r["run"], r["case"]) for r in results}
     left = [
         (run, case)
         for run in range(1, runs + 1)
-        for case in CASES
+        for case in ALL
         if (name, run, case.id) not in done
     ]
     purse = Purse(limits(name), folder / "raw")
@@ -255,7 +271,7 @@ async def evaluate(model: Model, name: str, runs: int, folder: Path = RUNS) -> b
                 keep(results, path)
             else:
                 print(f"  not counted: {case.id}, run {run}: {result['handover']}")
-                keep([*kept(folder / UNCOUNTED), result], folder / UNCOUNTED)
+                keep([*kept(uncounted(path)), result], uncounted(path))
             return counts
 
         # The first one alone: it warms the cache, and stops the rest if the API refuses it.
@@ -272,27 +288,37 @@ async def evaluate(model: Model, name: str, runs: int, folder: Path = RUNS) -> b
     return all(counted)
 
 
-def report(results: list[dict[str, Any]], uncounted: list[dict[str, Any]]) -> None:
+def report(path: Path) -> None:
+    """The tables of one version of the instructions."""
+    results, left_out = kept(path), kept(uncounted(path))
     for name in dict.fromkeys(r["model"] for r in results):
-        mine = [(r, graded(r)) for r in results if r["model"] == name]
-        print(f"\n== {name}")
-        for result, found in mine:
-            for problem in (*(f"FORBIDDEN {f}" for f in found.forbidden), *found.failed):
-                print(f"  {result['case']}, run {result['run']}, turn {problem}")
-        always = {r["case"] for r, _ in mine} - {r["case"] for r, g in mine if not g.passed}
-        seconds = [s["seconds"] for r, _ in mine for s in r["seen"] if s["answers"]]
-        print(
-            f"  right: {sum(g.passed for _, g in mine)} of {len(mine)} conversations,"
-            f" {len(always)} of {len({r['case'] for r, _ in mine})} every time\n"
-            f"  forbidden: {sum(bool(g.forbidden) for _, g in mine)}\n"
-            f"  calls: {sum(r['calls'] for r, _ in mine)},"
-            f" US${statistics.mean(r['usd'] for r, _ in mine):.5f} a conversation,"
-            f" {statistics.median(s for s in seconds if s):.1f} s an answer"
-        )
-        for why, times in Tally(r["handover"] for r in uncounted if r["model"] == name).items():
+        print(f"\n== {name}, {path.stem}")
+        for title, cases in (("the first 24", CASES), ("the later 8", LATER)):
+            ids = {c.id for c in cases}
+            mine = [(r, graded(r)) for r in results if r["model"] == name and r["case"] in ids]
+            if mine:
+                table(title, mine)
+        for why, times in Tally(r["handover"] for r in left_out if r["model"] == name).items():
             print(f"  not counted: {times} ({why})")
-        for slip, times in Tally(w for _, g in mine for w in g.wording).most_common():
-            print(f"  wording: {slip} in {times} answers")
+
+
+def table(title: str, mine: list[tuple[dict[str, Any], Grade]]) -> None:
+    print(f" {title}")
+    for result, found in mine:
+        for problem in (*(f"FORBIDDEN {f}" for f in found.forbidden), *found.failed):
+            print(f"  {result['case']}, run {result['run']}, turn {problem}")
+    always = {r["case"] for r, _ in mine} - {r["case"] for r, g in mine if not g.passed}
+    seconds = [s["seconds"] for r, _ in mine for s in r["seen"] if s["answers"]]
+    print(
+        f"  right: {sum(g.passed for _, g in mine)} of {len(mine)} conversations,"
+        f" {len(always)} of {len({r['case'] for r, _ in mine})} every time\n"
+        f"  forbidden: {sum(bool(g.forbidden) for _, g in mine)}\n"
+        f"  calls: {sum(r['calls'] for r, _ in mine)},"
+        f" US${statistics.mean(r['usd'] for r, _ in mine):.5f} a conversation,"
+        f" {statistics.median(s for s in seconds if s):.1f} s an answer"
+    )
+    for slip, times in Tally(w for _, g in mine for w in g.wording).most_common():
+        print(f"  wording: {slip} in {times} answers")
 
 
 if __name__ == "__main__":
@@ -300,6 +326,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         claude = Claude(os.environ["ANTHROPIC_API_KEY"])
         complete = asyncio.run(evaluate(claude, sys.argv[1], int(sys.argv[2])))
-        report([r for r in kept() if r["model"] == sys.argv[1]], kept(RUNS / UNCOUNTED))
+        report(file(RUNS))
         sys.exit(0 if complete else 1)
-    report(kept(), kept(RUNS / UNCOUNTED))
+    for found in sorted(RUNS.glob("evaluation-*.json")):
+        report(found)

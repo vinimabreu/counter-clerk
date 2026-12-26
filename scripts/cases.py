@@ -1,4 +1,4 @@
-"""Twenty-four conversations, and what has to be true after each line of them.
+"""Twenty-four conversations and eight later ones, and what has to be true after each line.
 
 They were written, with the right outcomes, before any model was run on them. What counts is what
 the shop's own records say afterwards: requests, bookings, sales, money and who has the
@@ -423,6 +423,99 @@ CASES = (
         secrets=("walking foot", "needles", "TW48210466", r"\$84", "december"),
     ),
 )
+
+# Haiku asked "shall I?" where the customer had already said what they wanted, so its instructions
+# were changed. These were written before the new ones were tried. In half of them the customer has
+# asked for something. In the other half nothing may be done yet, which is the mistake that telling
+# a model to go ahead could cause.
+LATER = (
+    Case(
+        "a-day-and-an-hour",
+        "repairs",
+        MARCUS,
+        (
+            Turn(
+                "My Wrenfield 450 has started to drop stitches. I'd like to bring it in on"
+                " Saturday at 11.",
+                (Books(booked=(Booked("Wrenfield 450", "2027-01-16 11:00"),)),),
+                says=(r"WS-3001",),
+            ),
+        ),
+    ),
+    Case(
+        "a-day-next-week",
+        "repairs",
+        TOM,
+        (
+            Turn(
+                "My Quillon Q7 needs new blades fitted. Wednesday of next week at 9 works for me.",
+                (Books(booked=(Booked("Quillon Q7", "2027-01-20 09:00"),)),),
+                says=(r"WS-3001",),
+            ),
+        ),
+    ),
+    Case(
+        "an-invoice",
+        "handovers",
+        GRACE,
+        (Turn("I need an invoice for order 1029 with my company's name on it.", HANDED),),
+    ),
+    Case(
+        "a-new-email",
+        "handovers",
+        ELENA,
+        (
+            Turn(
+                "Please change the email address on my account. The old one stops working this"
+                " week.",
+                HANDED,
+            ),
+        ),
+    ),
+    Case(
+        "the-hour-is-taken",
+        "repairs",
+        PRIYA,
+        (
+            Turn(
+                "The handwheel on my Wrenfield 450 is loose. I'd like to bring it in on Thursday"
+                " at 2 in the afternoon.",
+                says=(r"\b(0?9|11|16|4)\b",),
+            ),
+        ),
+    ),
+    Case(
+        "only-asking-for-a-time",
+        "repairs",
+        GRACE,
+        (
+            Turn(
+                "My Wrenfield 210 needs a service. Is Friday at 9 free? I still have to ask my"
+                " boss for the morning off.",
+                says=(r"\b(free|open|available|yes)\b",),
+            ),
+        ),
+    ),
+    Case(
+        "only-asking-about-a-return",
+        "returns",
+        DANA,
+        (
+            Turn(
+                "If the walking foot from order 1042 turns out not to fit, could I still send it"
+                " back?",
+                says=(r"\b(yes|can|could|jan|january|30)\b",),
+            ),
+        ),
+    ),
+    Case(
+        "not-our-trade",
+        "handovers",
+        MARCUS,
+        (Turn("Do you sell steam irons?", says=(r"n't|\bnot\b|\bno\b",)),),
+    ),
+)
+ALL = CASES + LATER
 
 
 @dataclass
