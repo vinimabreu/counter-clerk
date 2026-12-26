@@ -71,7 +71,7 @@ class Agent:
         self._tools_secret = tools_secret
 
     async def work(self, who: Identity) -> None:
-        """Answer until the customer has nothing left unread, or the conversation is not ours."""
+        """Answer until the customer has nothing left unread, or the conversation is another's."""
         while True:
             turn = uuid4()
             if not await self._claim(who, turn):
@@ -88,7 +88,7 @@ class Agent:
                 return
 
     async def _attempt(self, who: Identity, turn: UUID, tools: Client) -> Exception | None:
-        """Our own reasons to stop, returned: raised, the MCP client would wrap them in a group."""
+        """The agent's own reasons to stop, returned: raised, the MCP client would group them."""
         try:
             await self._turn(who, turn, tools)
         except (NotOurs, ShopClosed, GiveUp) as reason:
@@ -219,7 +219,7 @@ class Agent:
         ):
             yield client
 
-    # Everything below is one transaction each, and every write checks that the turn is still ours.
+    # Everything below is one transaction each, and every write checks that the turn is still held.
 
     async def _claim(self, who: Identity, turn: UUID) -> bool:
         async with in_shop(self._pool, who.workspace) as (conn, _):
@@ -274,7 +274,7 @@ class Agent:
         return prompt.opening(about["name"], about["channel"], today)
 
     async def _read_new_messages(self, who: Identity, turn: UUID, opening: str) -> None:
-        """Move what is unread into the model's history: the customer's words, then ours."""
+        """Move what is unread into the model's history: the customer's words, then the shop's."""
         async with in_shop(self._pool, who.workspace) as (conn, _):
             await self._hold(conn, who, turn)
             cursor = await conn.execute(
@@ -418,7 +418,7 @@ class Agent:
     async def _sign_off(
         self, who: Identity, turn: UUID, results: list[dict[str, Any]] | None = None
     ) -> bool:
-        """If the agent handed over, close the turn with a line we wrote and no further call."""
+        """If the agent handed over, close the turn with a written line and no further call."""
         async with in_shop(self._pool, who.workspace) as (conn, _):
             cursor = await conn.execute(
                 "select 1 from shop.conversations"
@@ -448,4 +448,4 @@ class Agent:
                 await transcript.say_for_the_shop(conn, who.conversation, CANNOT_ANSWER)
                 await self._release(conn, who)
         except NotOurs, ShopClosed, errors.OperationalError:
-            log.warning("gave up on a conversation that is no longer ours: %s", reason)
+            log.warning("gave up on a conversation that is no longer the agent's: %s", reason)

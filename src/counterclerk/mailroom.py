@@ -37,8 +37,8 @@ class MailSettings(BaseModel):
     imap: str
     smtp: str
     checked_by: str
-    """The name our own mail server signs its Authentication-Results with. "nobody" has to be said
-    out loud, and is for the demo, where nobody outside can reach the mail server."""
+    """The name the shop's mail server signs its Authentication-Results with. "nobody" has to be
+    said out loud, and is for the demo, where nobody outside can reach the mail server."""
     shop: UUID | None = None
     """The shop this mailbox belongs to. Empty in the demo, where every visitor has a shop and an
     address of its own: counter+<shop>@..."""
@@ -121,7 +121,7 @@ class Mailroom:
         if row is None:
             raise LookupError(self._settings.address)
         since, last = row["since"] - timedelta(minutes=1), row["last_uid"]
-        day = (since - timedelta(days=1)).date()  # The server's midnight may not be ours.
+        day = (since - timedelta(days=1)).date()  # The server may keep another midnight.
         while batch := await asyncio.to_thread(self._post.after, last, day):
             for email in batch:
                 if email.at >= since and not await self._take(email):
@@ -278,8 +278,8 @@ class Mailroom:
     async def _make_ready(self, workspace: UUID, conversation: UUID) -> None:
         """Put what the shop said since the last email into one email, and give it its name.
 
-        The name is stored before anything is sent. If we stop in between, the same email goes out
-        again under the same name: the customer may see it twice, and never not at all.
+        The name is stored before anything is sent. If this stops in between, the same email goes
+        out again under the same name: the customer may see it twice, and never not at all.
         """
         name = f"<{uuid4().hex}@{self._settings.address.partition('@')[2]}>"
         async with in_shop(self._pool, workspace) as (conn, _):

@@ -1,7 +1,7 @@
 """Enquiries that a workflow somewhere else brings in, and what the shop says to them.
 
-The workflow talks to whoever wrote. We only ever talk to the workflow, at the one address that is
-in our settings: nothing that comes in can say where an answer goes.
+The workflow talks to whoever wrote. The shop only ever talks to the workflow, at the one
+address in its settings: nothing that comes in can say where an answer goes.
 """
 
 import hmac
@@ -29,11 +29,11 @@ type Handle = Annotated[
 
 class OutsideSettings(BaseModel):
     key: str
-    """What the workflow has to show us."""
+    """What the workflow has to show."""
     url: str
     """Where it listens for answers."""
     url_key: str
-    """What we show it there."""
+    """What the shop shows it there."""
     form: str = ""
     """Where it listens for the form on the demo's own page. Empty: the page has none."""
 
@@ -142,7 +142,7 @@ class Outside:
         return hmac.compare_digest((header or "").encode(), f"Bearer {self._settings.key}".encode())
 
     async def fill_in(self, shop: UUID, enquiry: Enquiry) -> Any:
-        """Stands in for the form on the shop's website. That one knows the workflow, not us."""
+        """Stands in for the form on the shop's website, which knows only the workflow."""
         try:
             reply = await self._http.post(
                 self._settings.form, json={"shop": str(shop), **enquiry.model_dump()}
@@ -169,7 +169,7 @@ class Outside:
 
     async def _tell_one(self, workspace: UUID, conversation: UUID) -> bool:
         """Nothing is held while the workflow takes its time: the customer may be writing again. If
-        we stop in between, it hears the same answer twice, under the same name."""
+        this stops in between, it hears the same answer twice, under the same name."""
         async with in_shop(self._pool, workspace) as (conn, _):
             cursor = await conn.execute(
                 "select seq, created_at < now() - interval '1 day' as old from shop.messages"
@@ -212,7 +212,7 @@ class Outside:
         if reply.status_code >= 500:
             raise NotNow(said)
         # n8n says 200 to everything while it starts, so only the workflow's own word counts.
-        # Without it nobody is listening, or not to us, and the next answer would hear the same.
+        # Without it nobody listens, or not to this shop, and the next answer would hear the same.
         if "application/json" not in reply.headers.get("content-type", "") or reply.json() != TAKEN:
             raise Unreachable(f"{said}, and not that it took it")
 

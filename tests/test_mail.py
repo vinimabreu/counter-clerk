@@ -178,7 +178,7 @@ async def test_what_people_decide_and_write_goes_out_too(mailed: OpenMail) -> No
         last = shop.post_box.sent[-1][0]
         assert last.get_content() == "All done.\n\n--\nRuth\nPennywhistle Sewing\n"
         assert "Auto-Submitted" not in last
-        # It answers what the customer wrote last, and not our own email after that.
+        # It answers what the customer wrote last, and not the shop's own email after that.
         question = letter.parse(shop.post_box.inbox[0].raw)["Message-ID"]
         assert last["In-Reply-To"] == question
         assert str(last["References"]).split()[0] == question

@@ -31,7 +31,7 @@ def invalid(why: str) -> httpx2.Response:
 
 
 class HubSpot:
-    """One account. It keeps emails and our key unique, and never forgives a repeated create."""
+    """One account. Emails and the shop's key are unique in it, and a repeated create fails."""
 
     def __init__(self) -> None:
         self.properties: dict[str, dict[str, Any]] = {}

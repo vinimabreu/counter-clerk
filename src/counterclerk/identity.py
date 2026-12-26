@@ -39,7 +39,7 @@ def mint(who: Identity, secret: str, *, ttl: timedelta = TTL, now: datetime | No
 
 
 def verify(token: str, secret: str) -> tuple[Identity, int] | None:
-    """The identity and its expiry, or None for anything that is not a live token of ours."""
+    """The identity and its expiry, or None for anything that is not a live token of this shop."""
     try:
         claims = jwt.decode(
             token,

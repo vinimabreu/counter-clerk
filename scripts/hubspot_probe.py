@@ -67,7 +67,7 @@ def questions(probe: Probe) -> None:
         "fieldType": "text",
         "hasUniqueValue": True,
     }
-    probe.ask("Is our property there?", "GET", f"{PROPERTIES}/{KEY}")
+    probe.ask("Is the property there?", "GET", f"{PROPERTIES}/{KEY}")
     probe.ask("Can this account have a unique property?", "POST", PROPERTIES, unique)
     probe.ask("What does making it twice say?", "POST", PROPERTIES, unique)
 
@@ -109,7 +109,7 @@ def questions(probe: Probe) -> None:
             dealstage=pipeline["stages"][0]["id"],
         )
     if not (number and first):
-        return  # Without a record of ours there is nothing to ask about, and nothing to delete.
+        return  # Without a record of its own there is nothing to ask about, and nothing to delete.
     probe.upsert("Does sending one field keep the others?", DEALS, KEY, deal, description="Probe")
     fields = f"properties=dealname,amount,description,pipeline,dealstage,{KEY}"
     probe.ask("What does the deal look like now?", "GET", f"{OBJECTS}/{DEALS}/{number}?{fields}")

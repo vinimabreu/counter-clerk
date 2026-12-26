@@ -107,7 +107,7 @@ def subject(message: EmailMessage) -> str:
 
 
 def sender(message: EmailMessage) -> str | None:
-    """The one address it is from. Two of them, or none, is nobody we can answer."""
+    """The one address it is from. Two of them, or none, is nobody to answer."""
     found = [a for header in message.get_all("From", []) for a in header.addresses]
     return found[0].addr_spec.lower() if len(found) == 1 else None
 
@@ -122,7 +122,7 @@ def recipients(message: EmailMessage) -> list[str]:
 
 
 def verified(message: EmailMessage, server: str) -> bool:
-    """Whether our own mail server checked that the sender's domain really sent it.
+    """Whether the shop's own mail server checked that the sender's domain really sent it.
 
     Anybody can write this header. A server puts its own above what the email came with, so only the
     first one in its name counts.
@@ -174,7 +174,7 @@ def came_back(message: EmailMessage) -> list[str]:
 
 
 def written(message: EmailMessage, *, known: bool) -> str:
-    """What the sender wrote. "known" says that we already have the email this one quotes."""
+    """What the sender wrote. "known" says that the email this one quotes is already here."""
     parts = list(_parts(message))
     text = "\n\n".join(t for t, _ in parts if t.strip())
     text = "\n".join(line.rstrip() for line in _clean(text).splitlines()).strip()

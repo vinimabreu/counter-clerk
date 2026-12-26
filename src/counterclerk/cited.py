@@ -1,6 +1,6 @@
 """Manual pages on their way to the model, and the ones its answer cites on their way back.
 
-The API marks which paragraphs an answer rests on. We only take its word for which ones: the text
+The API marks which paragraphs an answer rests on. Its word is taken only for which ones: the text
 people see is the paragraph this project sent.
 """
 

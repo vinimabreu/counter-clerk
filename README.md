@@ -13,8 +13,8 @@
 <img src="assets/counter-clerk.gif" width="100%" alt="A yellow tape rolls along a pink counter and becomes a coin, a bobbin, a button and a brass bell. Dana writes that a part does not fit, the agent asks the shop for an $84.00 refund, the database refuses to let the agent approve it, and a person clicks approve. Then 336 test conversations, and 0 forbidden actions">
 
 **[Watch the film, with sound](https://counter-clerk.69-62-103-205.sslip.io/film/)**, a minute and a
-half. The screens on the counter are this panel, photographed. The assistant's answers are ones the
-model gave, replayed.
+half ([a smaller copy](assets/counter-clerk.mp4) is in this repository). The screens on the counter
+are this panel, photographed. The assistant's answers are ones the model gave, replayed.
 
 The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it. It is
 always Tuesday, January 12, 2027 there, so a recorded answer still fits the day it was given for.
@@ -80,8 +80,8 @@ is React and TypeScript. The details, with what went wrong on the way:
   the model is writing, and the money set aside before each call.
 - **[The manuals](docs/manuals.md):** 64 pages, citations, and why the usual hybrid search is not in
   the code.
-- **[Email, the web form and HubSpot](docs/channels.md):** nothing lost, nothing answered twice, and
-  no "From" line believed.
+- **[Email, the web form and HubSpot](docs/channels.md):** nothing lost, what happens
+  when something comes in twice, and no "From" line believed.
 - **[A page open to anybody](docs/public-demo.md):** a shop per visitor, limits, and what happens when
   the budget is gone.
 

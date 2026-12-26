@@ -228,7 +228,7 @@ def result(*pages: dict[str, object]) -> dict[str, Any]:
 
 
 def mark(source: str, start: int, end: int) -> dict[str, object]:
-    # The index counts every search result in the request, so ours must not rely on it.
+    # The index counts every search result in the request, so this one must not rely on it.
     return {
         "type": "search_result_location",
         "source": source,

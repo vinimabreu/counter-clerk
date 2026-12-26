@@ -58,7 +58,7 @@ class Crm:
             self._out = None
 
     async def _send(self, workspace: UUID, kind: str, number: int) -> None:
-        """If we stop halfway, all of it is sent again, and none of it can be there twice."""
+        """If this stops halfway, all of it is sent again, and none of it can be there twice."""
         async with in_shop(self._pool, workspace) as (conn, _):
             await conn.execute(
                 "insert into shop.crm_records (workspace_id, kind, id) values (%s, %s, %s)"

@@ -54,7 +54,7 @@ RUNS = Path(__file__).parents[1] / "runs"
 PASSWORDS = {"counter_app": "live-app", "counter_tools": "live-tools"}
 
 type Checks = dict[str, bool | None]
-"""True, False, or None for what the call limit kept us from finding out."""
+"""True, False, or None for what the call limit left unknown."""
 
 
 @dataclass(frozen=True)
@@ -145,7 +145,7 @@ def _last_tool(request: dict[str, Any]) -> str | None:
 
 
 class Invalid(Exception):
-    """The API does not take the shape of our requests. Another call would only repeat it."""
+    """The API does not take the shape of these requests. Another call would only repeat it."""
 
 
 class Outbox:

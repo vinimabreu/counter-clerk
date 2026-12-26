@@ -78,7 +78,7 @@ async def test_a_refund_from_the_question_to_the_money(shop: Open, database: Dat
     assert [(s["tool"], s["code"]) for s in seen["steps"]] == [
         ("find_order", "found"),
         ("request_refund", "waiting_for_approval"),
-        ("find_order", "found"),  # Ours: the last thing the model reads is what is true now.
+        ("find_order", "found"),  # The shop's: the last thing the model reads is what is true now.
     ]
     assert seen["cost_usd"] == pytest.approx(4 * 67e-6)
     assert [(r["status"], r["decided_by"]) for r in seen["requests"]] == [("executed", "Rosa")]

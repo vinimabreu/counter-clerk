@@ -215,7 +215,7 @@ async def test_only_the_workflow_gets_in(opened: OpenDesk) -> None:
         assert (await desk.sends(key="x" * 32)).status_code == 401
         assert (await desk.sends(key="")).status_code == 401
         assert (await desk.sends(key="clé")).status_code == 401
-        # The key we show them does not open our own door.
+        # The key the shop shows them does not open its own door.
         assert (await desk.sends(key=Workflow.KEY)).status_code == 401
         assert (await desk.sends(shop=uuid4())).status_code == 410
         # Every new shop is copied from this one, so nobody may leave anything in it.

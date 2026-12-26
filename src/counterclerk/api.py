@@ -93,7 +93,7 @@ class Settings(BaseModel):
     month_usd: float
     secure_cookie: bool = True
     address_header: str = ""
-    """The header a proxy of ours writes the visitor's address in. Empty: no limit by address."""
+    """The header the shop's proxy writes the visitor's address in. Empty: no limit by address."""
     mail: MailSettings | None = None
     outside: OutsideSettings | None = None
     hubspot_key: str = ""
@@ -375,7 +375,7 @@ def create_app(
         ) -> Enquired:
             """For the workflow, which has a key and no visit."""
             if not door.knows(authorization):
-                raise HTTPException(401, "That key is not ours.")
+                raise HTTPException(401, "That key is not the shop's.")
             async with in_shop(pool, shop) as (conn, _):
                 taken = await outside.take(conn, shop, enquiry)
                 if taken.new:

@@ -1,4 +1,5 @@
-"""HubSpot over HTTP. Every write names its record by a value of ours, so it can be sent again.
+"""HubSpot over HTTP. Every write names its record by a value of the shop's, so it can be
+sent again.
 
 Nothing here looks a record up first: HubSpot's search runs behind its writes, and a search that
 finds nothing would make a second copy.
@@ -12,7 +13,7 @@ from counterclerk.rounds import NotNow, Refused, Unreachable
 
 VERSION = "2026-09"
 DEALS = "0-3"
-# The deal property that holds our own reference. HubSpot keeps its values unique.
+# The deal property that holds the shop's own reference. HubSpot keeps its values unique.
 KEY = "counter_clerk_ref"
 TIMEOUT = 20
 
@@ -55,7 +56,7 @@ class HubSpot:
         return deal
 
     async def _ready(self) -> _Start:
-        """What a deal needs in the account: our property, made if it is missing, and a stage."""
+        """What a deal needs in the account: the shop's property, made if missing, and a stage."""
         if self._start:
             return self._start
         properties = f"/crm/properties/{VERSION}/deals"
@@ -119,7 +120,7 @@ class HubSpot:
             case 408 | 423 | 477 | 500:
                 raise NotNow(f"HubSpot: {said}")
             case _:
-                # The key, its scopes, our rate or HubSpot itself: the next record gets the same.
+                # The key, its scopes, the rate or HubSpot itself: the next record gets the same.
                 raise Unreachable(f"HubSpot: {said}")
 
 

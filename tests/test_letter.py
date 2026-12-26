@@ -215,9 +215,9 @@ FROM = "From: dana@whitlock.example.com"
         (f"{PASS.replace('dmarc=pass', 'DMARC=Pass')}\n{FROM}", True),
         (FROM, False),
         (f"{FAIL}\n{FROM}", False),
-        # What the sender wrote sits below what our server added.
+        # What the sender wrote sits below what the shop's server added.
         (f"{FAIL}\n{PASS}\n{FROM}", False),
-        # Another server's word, or a name that only starts like ours.
+        # Another server's word, or a name that only starts like the shop's.
         (f"{PASS.replace(HERE, 'evil.example')}\n{FROM}", False),
         (f"{PASS.replace(HERE, HERE + '.evil.example')}\n{FROM}", False),
         # The check was about another domain.

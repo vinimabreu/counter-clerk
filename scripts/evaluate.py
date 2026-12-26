@@ -47,7 +47,7 @@ from counterclerk.worker import Worker
 
 OPUS = "claude-opus-5-6"
 AT_ONCE = 4
-# The reasons for giving up that are the model's. The rest are the API's, or ours.
+# The reasons for giving up that are the model's. The rest are the API's, or this script's.
 ITS_OWN = ("The model stopped early", "The assistant took too many", "The conversation is too long")
 
 

@@ -13,7 +13,7 @@ AFTER_TROUBLE_SECONDS = 30
 
 
 class Unreachable(Exception):
-    """The other system cannot be used right now, whatever we send it."""
+    """The other system cannot be used right now, whatever it is sent."""
 
 
 class NotNow(Exception):
