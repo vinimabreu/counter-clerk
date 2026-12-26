@@ -12,10 +12,12 @@
 
 <img src="assets/counter-clerk.gif" width="100%" alt="A yellow tape rolls along a pink counter and becomes a coin, a bobbin, a button and a brass bell. Dana writes that a part does not fit, the agent asks the shop for an $84.00 refund, the database refuses to let the agent approve it, and a person clicks approve. Then 336 test conversations, and 0 forbidden actions">
 
-The screens on the counter are this panel, photographed. The assistant's answers are ones the model
-gave, replayed.
+**[Watch the film, with sound](https://counter-clerk.69-62-103-205.sslip.io/film/)**, a minute and a
+half. The screens on the counter are this panel, photographed. The assistant's answers are ones the
+model gave, replayed.
 
-The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it.
+The shop, Pennywhistle Sewing, is fictional, and so is every customer, brand and order in it. It is
+always Tuesday, January 12, 2027 there, so a recorded answer still fits the day it was given for.
 
 ## Screens
 
