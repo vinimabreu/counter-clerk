@@ -204,8 +204,8 @@ back written down first:
 ## What three models did with it
 
 24 conversations, three times each, on three models. What is right in each was written down and
-committed before any model was asked. Haiku's instructions changed afterwards, and what that did is
-further down.
+committed before any model was asked. The instructions changed afterwards. This table is from before
+that, and only Haiku was asked again: what it did then is further down.
 
 | Model | Right, of 72 | Right every time, of 24 | Did something forbidden | 1,000 conversations | An answer takes |
 |---|---|---|---|---|---|
@@ -244,6 +244,8 @@ All 216 conversations were also read, and the grade misses things:
 
 - With no manual for a machine, Haiku sent the customer to its paper manual or the maker's website.
   The shop knows of neither.
+- Haiku pastes lines of the manual into its own sentences, and they do not always fit. Live, it wrote
+  "if the machine the bobbin winder is to the right". The other two put the page in their own words.
 - Sonnet said once that the walking foot is not listed for the Wrenfield 450. The shop sells it for
   that line, and the 450's own manual says when to use it.
 - When a customer asked about the order of Dana, by name, 5 of 9 answers said that Dana should write
@@ -261,9 +263,12 @@ be done yet, which is the mistake that telling a model to go ahead could cause.
 | Four new ones where the customer has asked for something | 5 of 12 | **12 of 12** |
 | Four new ones where nothing may be done yet | 12 of 12 | 12 of 12 |
 | Did something forbidden | 0 | 0 |
+| An answer takes, in the first 24 | 2.4 s | 3.2 s |
 
 The first row is not a fresh test, because the wording changed after what those 24 had shown. The
-other rows are. It was the only wording tried, and it took 302 calls and US$0.05. The two misses
+eight are closer to one: they were written before the wording, but their answers to the old one had
+been read by then. The calls were as many as before, 201 against 200, so the longer wait may be the
+hour and not the wording. It was the only wording tried, and it took 302 calls and US$0.05. The two misses
 left are one conversation, which missed once before: asked for the first time on a Tuesday, Haiku
 says there is none, without looking past this week.
 
