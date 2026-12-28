@@ -9,6 +9,8 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from itertools import chain
+from operator import itemgetter
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -17,6 +19,7 @@ from anthropic.types import Message
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from psycopg import errors
+from psycopg.rows import DictRow
 
 from counterclerk import cited, prompt, transcript
 from counterclerk.db import Conn, Pool, ShopClosed, in_shop
@@ -278,7 +281,7 @@ class Agent:
         async with in_shop(self._pool, who.workspace) as (conn, _):
             await self._hold(conn, who, turn)
             cursor = await conn.execute(
-                "select m.seq, m.author, m.body, m.seq = 1 as first, c.subject,"
+                "select m.seq, m.author, m.body, m.look, m.seq = 1 as first, c.subject,"
                 " case when k.self_named then k.name end as name"
                 " from shop.messages m join shop.conversations c"
                 " on c.workspace_id = m.workspace_id and c.id = m.conversation_id"
@@ -297,7 +300,7 @@ class Agent:
                     said[0] = f"{head}\n\n{said[0]}"
             await self._append(conn, who, "user", [{"type": "text", "text": s} for s in said])
             first = [opening] if unread[0]["first"] else []
-            if shop := [m["body"] for m in unread if m["author"] == "shop"]:
+            if shop := [m for m in unread if m["author"] == "shop"]:
                 await self._tell(conn, who, shop, first)
             elif first:
                 await self._append(conn, who, "system", opening)
@@ -307,31 +310,30 @@ class Agent:
             )
 
     async def _tell(
-        self, conn: Conn, who: Identity, news: list[str], first: list[str]
+        self, conn: Conn, who: Identity, news: list[DictRow], first: list[str]
     ) -> list[dict[str, Any]]:
-        """Give the model what the shop decided, and look the order up again in its name.
+        """Give the model what the shop said, and look it up again in its name.
 
         The news alone is not enough. The last tool result still says "pending", and the model is
         right to trust tools more than a line in the middle of a conversation: it once told a
-        customer that the shop's own news was wrong. The lookup is real, it runs like any other.
+        customer that the shop's own news was wrong. Whoever wrote the news said where it can be
+        seen. The lookup is real, it runs like any other.
         """
-        cursor = await conn.execute(
-            "select distinct order_id from shop.actions"
-            " where conversation_id = %s and status <> 'pending' order by order_id",
-            (who.conversation,),
-        )
+        wanted: list[transcript.Look] = []
+        for call in chain.from_iterable(m["look"] for m in news):
+            if call not in wanted:
+                wanted.append(call)
         look = [
             {
                 "type": "tool_use",
                 "id": f"toolu_{uuid4().hex}",
-                "name": "find_order",
-                "input": {"order_number": row["order_id"]},
+                "name": call["name"],
+                "input": call["input"],
             }
-            for row in await cursor.fetchall()
+            for call in wanted
         ]
-        turns: list[dict[str, Any]] = [
-            {"role": "system", "content": "\n".join([*first, prompt.news(news)])}
-        ]
+        told = prompt.news([m["body"] for m in news])
+        turns: list[dict[str, Any]] = [{"role": "system", "content": "\n".join([*first, told])}]
         if look:
             turns.append({"role": "assistant", "content": look})
         for t in turns:
@@ -391,11 +393,12 @@ class Agent:
             await self._hold(conn, who, turn)
             cursor = await conn.execute(
                 "update shop.messages set seen = true"
-                " where conversation_id = %s and author = 'shop' and not seen returning seq, body",
+                " where conversation_id = %s and author = 'shop' and not seen"
+                " returning seq, body, look",
                 (who.conversation,),
             )
-            if told := sorted((m["seq"], m["body"]) for m in await cursor.fetchall()):
-                return await self._tell(conn, who, [body for _, body in told], [])
+            if told := sorted(await cursor.fetchall(), key=itemgetter("seq")):
+                return await self._tell(conn, who, told, [])
             await self._append(conn, who, "assistant", content)
             await transcript.add(
                 conn,
@@ -445,7 +448,7 @@ class Agent:
                     " where id = %s",
                     (reason, who.conversation),
                 )
-                await transcript.say_for_the_shop(conn, who.conversation, CANNOT_ANSWER)
+                await transcript.say_for_the_shop(conn, who.conversation, CANNOT_ANSWER, look=[])
                 await self._release(conn, who)
         except NotOurs, ShopClosed, errors.OperationalError:
             log.warning("gave up on a conversation that is no longer the agent's: %s", reason)

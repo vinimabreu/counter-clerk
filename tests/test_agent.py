@@ -13,6 +13,8 @@ from fakes import REFUND, Scripted, Visitor, calls, cites, says
 from mcp import Client
 
 from counterclerk import agent as agent_module
+from counterclerk import transcript
+from counterclerk.db import in_shop, make_pool
 from counterclerk.desk import PaymentRefused
 from counterclerk.embed import Embedder
 from counterclerk.identity import Identity, mint
@@ -138,6 +140,48 @@ async def test_only_what_was_decided_here_is_looked_up(shop: Open, database: Dat
         await visitor.say(other, "Any news?")
     [call] = model.messages()[-2]["content"]
     assert call["input"] == {"order_number": 1040}
+
+
+async def announce(
+    database: Database, talk: UUID, *lines: str, look: list[transcript.Look]
+) -> None:
+    """News from the shop that is about no request."""
+    query = "select workspace_id from shop.conversations where id = %s"
+    [[workspace]] = database.as_admin(query, talk)
+    async with (
+        make_pool(database.app, size=1) as pool,
+        in_shop(pool, UUID(str(workspace))) as (conn, _),
+    ):
+        for line in lines:
+            await transcript.say_for_the_shop(conn, talk, line, look=look)
+
+
+async def test_news_about_no_request_is_looked_up_where_it_says(
+    shop: Open, database: Database
+) -> None:
+    model = Scripted(says("Hello."), says("It has left."))
+    async with shop(model) as visitor:
+        talk = await visitor.start(DANA)
+        await visitor.say(talk, "Hi")
+        lines = ("Order 1042 has left.", "Order 1042 has a new carrier.")
+        await announce(database, talk, *lines, look=[transcript.at_order(1042)])
+        await visitor.say(talk, "Any news?")
+    news, asked, found = model.messages()[-3:]
+    assert news["content"].splitlines()[1:] == [f"- {line}" for line in lines]
+    [call], [result] = asked["content"], found["content"]
+    assert (call["name"], call["input"]) == ("find_order", {"order_number": 1042})
+    assert json.loads(result["content"])["order"]["number"] == 1042
+
+
+async def test_news_with_nothing_to_look_up_is_only_told(shop: Open, database: Database) -> None:
+    model = Scripted(says("Hello."), says("Until noon."))
+    async with shop(model) as visitor:
+        talk = await visitor.start(DANA)
+        await visitor.say(talk, "Hi")
+        await announce(database, talk, "The shop closes at noon today.", look=[])
+        await visitor.say(talk, "Are you open?")
+    assert model.messages()[-1]["role"] == "system"
+    assert "closes at noon" in model.messages()[-1]["content"]
 
 
 async def test_the_history_only_grows_and_comes_back_byte_for_byte(shop: Open) -> None:

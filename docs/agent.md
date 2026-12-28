@@ -13,6 +13,10 @@
   refund went through, Haiku 5.5 trusted its older lookup: in 13 of 30 calls it still said pending,
   and in the other 17 it asked to look again. Now the loop opens the order again before the model
   speaks, and none of 42 answers said pending. `scripts/measure_decisions.py` asks both ways.
+- **News from the shop says where to look.** Whatever writes it also names the lookup that shows it,
+  or says that there is none. The function has no default for that, and the database refuses the
+  message without it, so a new kind of news cannot forget it. Naming the wrong lookup is still
+  possible.
 - **When it cannot finish, a person gets it.** A refusal, an answer cut short, a timeout, no budget
   or an error all end the same way: the conversation goes to the queue with the reason, and the
   customer reads a line this code wrote.

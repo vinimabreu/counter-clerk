@@ -148,7 +148,7 @@ COUNTER_TEST_ADMIN_URL=postgresql://postgres:local-only@127.0.0.1:55432/postgres
 (cd web && npm test)
 ```
 
-546 Python tests, five of them against a real mail server, which that line skips, and 25 for the
+552 Python tests, five of them against a real mail server, which that line skips, and 25 for the
 panel. No test calls the model: a scripted one takes its place, and the test session refuses to look
 up any address outside this machine. [How to set the environment up, mail server and
 all](docs/development.md).

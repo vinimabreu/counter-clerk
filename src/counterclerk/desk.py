@@ -181,6 +181,7 @@ class Desk:
                     row["conversation_id"],
                     f"The shop looked at your {row['kind']} request RF-{ref} for {row['item']} and "
                     "turned it down.",
+                    look=[transcript.at_order(row["order_id"])],
                 )
                 if note:
                     # In the name of who wrote it. What the shop says reaches the model as an
@@ -222,6 +223,7 @@ class Desk:
                 conn,
                 row["conversation_id"],
                 f"Your {row['kind']} RF-{ref} for {row['item']} was approved: {done}.",
+                look=[transcript.at_order(row["order_id"])],
             )
 
     async def take(self, workspace: UUID, conversation: UUID) -> None:
@@ -288,6 +290,7 @@ class Desk:
             row["conversation_id"],
             f"Your {row['kind']} {reference} was approved, but {problem}. "
             "A person at the shop is looking at it.",
+            look=[transcript.at_order(row["order_id"])],
         )
 
 

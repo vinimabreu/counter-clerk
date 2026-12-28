@@ -287,6 +287,22 @@ def test_a_copy_cannot_outlive_a_day(database: Database, ttl: timedelta) -> None
         database.new_shop(ttl)
 
 
+@pytest.mark.parametrize(
+    ("author", "look"), [("shop", None), ("shop", "{}"), ("customer", "[]"), ("person", "[]")]
+)
+def test_the_shop_says_where_to_look_and_nobody_else_does(
+    database: Database, author: str, look: str | None
+) -> None:
+    who = database.talk(database.new_shop(), DANA)
+    message = (
+        "insert into shop.messages"
+        " (workspace_id, conversation_id, seq, author, author_name, body, look)"
+        " values (%s, %s, 1, %s, 'Somebody', 'Your address was changed.', %s)"
+    )
+    with pytest.raises(errors.CheckViolation):
+        database.decide(who, message, who.workspace, who.conversation, author, look)
+
+
 def test_migrating_again_changes_nothing_and_leaves_copies_alone(database: Database) -> None:
     shop_id = database.new_shop()
     counts = "select count(*) from shop.order_lines where workspace_id = %s"
