@@ -102,6 +102,8 @@ def looked_up(messages: list[dict[str, Any]]) -> dict[str, Any]:
     assert (call["name"], call["input"]) == ("find_order", {"order_number": 1042})
     assert (result["type"], result["tool_use_id"]) == ("tool_result", call["id"])
     foot = json.loads(result["content"])["order"]["items"][0]
+    # And only there. A copy further up would pass everything above and go unnoticed.
+    assert foot["request"]["status"] not in json.dumps(messages[:-2])
     return dict(foot["request"])
 
 
